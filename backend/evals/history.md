@@ -2045,3 +2045,23 @@ l'embedding travaille sur l'unité qui le sert le mieux. Les deux usages sont
 distincts et ne doivent pas être confondus.
 
 Index restauré et re-mesuré : R@5 = 0.448, R@10 = 0.477, MRR = 0.422.
+
+### Note — coût et apport du cross-encoder — 2027-01-01
+
+Comparaison question par question, même index (3 613 chunks), 29 questions dont
+la réponse est dans le corpus. Query rewriter désactivé (pas de clé API locale),
+une seule exécution par configuration, sur Mac.
+
+| | avec (6 extraits) | sans (12 extraits) | écart, IC 95 % bootstrap |
+|---|---|---|---|
+| Recall@5 | 0.448 | 0.299 | -0.149 [-0.247 ; -0.069] |
+| MRR | 0.422 | 0.332 | -0.090 [-0.175 ; -0.010] |
+| Rappel sur tous les extraits remis au LLM | 0.477 | 0.517 | +0.040 [0.000 ; +0.092] |
+| Texte moyen remis au LLM | 8 700 car. | 17 000 car. | x 2 |
+| Durée médiane d'une recherche | 6,1 s | 0,05 s | |
+| Pic mémoire | 1 675 Mo | 1 416 Mo | |
+
+Le cross-encoder classe mieux (9 questions perdent en R@5 sans lui, aucune n'y
+gagne). Sans lui, le LLM reçoit malgré tout les bons articles aussi souvent, mais
+plus bas dans une liste deux fois plus longue. L'effet sur la réponse finale
+d'Ama'IA n'a PAS été mesuré. Réglage : `USE_CROSS_ENCODER` ; défaut inchangé.
