@@ -33,6 +33,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.rag.corpus_manifest import select_pdfs  # noqa: E402
 from src.rag.pdf_parser import chunks_from_pdf  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -76,15 +77,6 @@ def _source_key(rel_posix: str) -> str:
     return hashlib.sha256(rel_posix.encode()).hexdigest()[:32]
 
 
-def _load_manifest(base: Path) -> dict[str, dict]:
-    path = base / "manifest.yaml"
-    if not path.is_file():
-        return {}
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    files = raw.get("files") if isinstance(raw, dict) else None
-    return {str(k): (v if isinstance(v, dict) else {}) for k, v in (files or {}).items()}
-
-
 def _citation_for(meta: dict, numero: str | None, default_label: str) -> str:
     code = (meta.get("code") or meta.get("titre") or default_label).strip()
     ref = (meta.get("reference") or "").strip()
@@ -94,14 +86,12 @@ def _citation_for(meta: dict, numero: str | None, default_label: str) -> str:
     return base
 
 
-def ingest_to_collection(col: Any, manifest: dict, pdf_dir: Path, ef: Any) -> int:
-    """Ingère tous les PDF dans col (idempotent par source_key). Retourne le nb de chunks."""
-    pdfs = sorted(pdf_dir.rglob("*.pdf"))
+def ingest_to_collection(col: Any, pdf_dir: Path, ef: Any) -> int:
+    """Ingère les PDF retenus par le manifest dans col (idempotent par source_key). Retourne le nb de chunks."""
     seen_hashes: set[str] = set()
     total = 0
-    for pdf_path in pdfs:
-        rel = pdf_path.relative_to(pdf_dir).as_posix()
-        file_meta = manifest.get(rel, {}) or manifest.get(pdf_path.name, {}) or {}
+    for pdf in select_pdfs(pdf_dir):
+        pdf_path, rel, file_meta = pdf.path, pdf.rel, pdf.meta
         if file_meta.get("duplicate_of"):
             continue
         digest = _file_hash(pdf_path)
@@ -122,7 +112,9 @@ def ingest_to_collection(col: Any, manifest: dict, pdf_dir: Path, ef: Any) -> in
 
         data = pdf_path.read_bytes()
         extraction_mode = file_meta.get("extraction_mode", "plain")
-        chunks = chunks_from_pdf(data, extraction_mode=extraction_mode)
+        chunks = chunks_from_pdf(
+            data, extraction_mode=extraction_mode, first_text_only=bool(file_meta.get("premier_texte_seulement"))
+        )
 
         ids, docs, metas = [], [], []
         for i, c in enumerate(chunks):
@@ -263,7 +255,6 @@ def main() -> None:
     from src.rag.embedding import make_embedding_function
 
     pdf_dir = ROOT / "corpus" / "pdfs"
-    manifest = _load_manifest(pdf_dir)
     gold_path = args.gold
     ks = sorted(args.k)
     BENCH_DIR.mkdir(parents=True, exist_ok=True)
@@ -307,7 +298,7 @@ def main() -> None:
         if existing_count == 0:
             print("  Ingestion en cours...")
             t0 = time.time()
-            n_chunks = ingest_to_collection(col, manifest, pdf_dir, ef)
+            n_chunks = ingest_to_collection(col, pdf_dir, ef)
             elapsed = time.time() - t0
             print(f"  {n_chunks} chunks ingérés en {elapsed:.1f}s")
         else:

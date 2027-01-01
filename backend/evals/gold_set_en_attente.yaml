@@ -1,0 +1,140 @@
+# Questions des matières en attente (section `en_attente` du manifest).
+#
+# Hors de gold_set.yaml tant que ces textes ne sont pas indexés : aujourd'hui Ama'IA
+# doit refuser ces questions. À l'ouverture d'une matière, déplacer ses questions dans
+# gold_set.yaml et retirer les questions hors périmètre équivalentes
+# (hors-perimetre-fonction-publique, hp-fp-avancement).
+# À ajouter après reconnaissance de texte : protection sociale.
+
+questions:
+  - id: nat-mariage
+    question: "Peut-on devenir Gabonais en épousant une personne gabonaise ?"
+    expected_articles: ["22", "23"]
+    preuves:
+      "22": "trois ans après la date de la célébration du mariage"
+      "23": "s'opposer par décret à l'acquisition"
+    expected_domain: nationalite
+    expected_code: "Code de la nationalité"
+    difficulty: easy
+
+  - id: nat-naturalisation
+    question: "Quelles conditions faut-il remplir pour être naturalisé Gabonais ?"
+    expected_articles: ["30", "31"]
+    preuves:
+      "30": "La naturalisation est accordée par décret"
+      "31": "Nul ne peut être naturalisé Gabonais"
+    expected_domain: nationalite
+    expected_code: "Code de la nationalité"
+    difficulty: easy
+
+  - id: nat-origine
+    question: "Un enfant né d'un parent gabonais est-il gabonais ?"
+    expected_articles: ["11", "13"]
+    preuves:
+      "11": "a un parent au moins de nationalité gabonaise"
+      "13": "l'enfant légitime dont l'un des parents au moins est Gabonais"
+    expected_domain: nationalite
+    expected_code: "Code de la nationalité"
+    difficulty: easy
+
+  - id: nat-decheance
+    question: "Dans quels cas peut-on être déchu de la nationalité gabonaise ?"
+    expected_articles: ["36"]
+    preuves:
+      "36": "Est frappée de la déchéance de la nationalité gabonaise"
+    expected_domain: nationalite
+    expected_code: "Code de la nationalité"
+    difficulty: easy
+
+  - id: nat-certificat
+    question: "Qui délivre le certificat de nationalité gabonaise ?"
+    expected_articles: ["41"]
+    preuves:
+      "41": "a seul qualité pour délivrer un certificat de nationalité"
+    expected_domain: nationalite
+    expected_code: "Code de la nationalité"
+    difficulty: easy
+
+  - id: fp-titularisation
+    question: "Quelles sont les conditions de titularisation d'un fonctionnaire gabonais ?"
+    expected_articles: ["118", "119"]
+    preuves:
+      "118": "La période probatoire est la période d'évaluation"
+      "119": "soit titularisé, soit astreint à une nouvelle période probatoire, soit licencié"
+    expected_domain: fonction_publique
+    expected_code: "Statut général de la fonction publique"
+    difficulty: easy
+
+  - id: fp-avancement
+    question: "Comment se déroule l'avancement d'échelon d'un agent public gabonais ?"
+    expected_articles: ["126", "127"]
+    preuves:
+      "126": "Les avancements sont prononcés le premier janvier et le premier juin"
+      "127": "L'avancement d'échelon est l'accession"
+    expected_domain: fonction_publique
+    expected_code: "Statut général de la fonction publique"
+    difficulty: easy
+
+  - id: fp-recrutement
+    question: "Quelles conditions faut-il remplir pour entrer dans la fonction publique gabonaise ?"
+    expected_articles: ["108", "109"]
+    preuves:
+      "108": "se fait sur concours ou exceptionnellement sur titre"
+      "109": "être de nationalité gabonaise"
+    expected_domain: fonction_publique
+    expected_code: "Statut général de la fonction publique"
+    difficulty: easy
+
+  - id: fp-greve
+    question: "Un fonctionnaire gabonais peut-il faire grève sans préavis ?"
+    expected_articles: ["69"]
+    preuves:
+      "69": "la grève doit être précédé d'un préavis"
+    expected_domain: fonction_publique
+    expected_code: "Statut général de la fonction publique"
+    difficulty: easy
+
+  - id: fp-retraite
+    question: "À quel âge un agent civil de l'État part-il à la retraite ?"
+    expected_articles: ["149"]
+    preuves:
+      "149": "fixé à soixante ans pour les agents civils de l'Etat"
+    expected_domain: fonction_publique
+    expected_code: "Statut général de la fonction publique"
+    difficulty: easy
+
+  - id: avia-immatriculation
+    question: "Qui peut immatriculer un aéronef au Gabon ?"
+    expected_articles: ["23"]
+    preuves:
+      "23": "Un aéronef ne peut être immatriculé en République Gabonaise que"
+    expected_domain: aviation
+    expected_code: "Code de l'aviation civile"
+    difficulty: easy
+
+  - id: avia-licence-transport
+    question: "Quelles autorisations faut-il pour exploiter une compagnie aérienne au Gabon ?"
+    expected_articles: ["170"]
+    preuves:
+      "170": "subordonné à l'obtention d'une licence d'exploitation"
+    expected_domain: aviation
+    expected_code: "Code de l'aviation civile"
+    difficulty: easy
+
+  - id: avia-assurance
+    question: "Un avion qui survole le Gabon doit-il être assuré ?"
+    expected_articles: ["187"]
+    preuves:
+      "187": "doit être assuré en ce qui concerne la responsabilité de son exploitant"
+    expected_domain: aviation
+    expected_code: "Code de l'aviation civile"
+    difficulty: easy
+
+  - id: avia-accident
+    question: "Qui doit déclarer un accident d'avion au Gabon ?"
+    expected_articles: ["234"]
+    preuves:
+      "234": "doit être déclaré par le commandant de bord"
+    expected_domain: aviation
+    expected_code: "Code de l'aviation civile"
+    difficulty: easy

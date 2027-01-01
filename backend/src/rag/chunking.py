@@ -13,7 +13,13 @@ from pypdf import PdfReader
 # Capture le numéro (1, 1er, 1ère, 12, 12-1, 12 bis, 12 ter, 12 quater, etc.).
 # La regex est volontairement large ; les références internes (« l'article 12 ci-dessus »,
 # « voir article 12 », « des articles 12 et 13 », etc.) sont écartées par _is_internal_reference().
-_ARTICLE_NUM_RE = r"\d+(?:\s*(?:er|ère|ere))?(?:[-–]\d+)?(?:\s*(?:bis|ter|quater|quinquies|sexies))?"
+_ARTICLE_TAIL_RE = r"(?:\s*(?:er|ère|ere))?(?:[-–]\d+)?(?:\s*(?:bis|ter|quater|quinquies|sexies))?"
+_ARTICLE_NUM_RE = r"\d+" + _ARTICLE_TAIL_RE
+# pypdf coupe parfois le numéro (« Article 20 8 : », « Article 2 09 : »). Toléré
+# seulement devant « : », sinon « ARTICLE 42 1. Le… » (douanes) deviendrait 421.
+_ARTICLE_SPACED_NUM_RE = r"\d(?:\s?\d)*" + _ARTICLE_TAIL_RE + r"(?=\s*:)"
+# Sous-articles du CGI : « Art.11‐V‐b.‐ », « Art.11‐I‐1‐a.‐ », « Art.363‐I.‐ ».
+_SUB_ARTICLE_NUM_RE = r"\d+(?:\s*[‐\-–]\s*(?:[IVX]+|[a-z]|\d{1,2})(?![A-Za-zÀ-ÿ\d]))+"
 
 _ARTICLE_HEADER_RE = re.compile(
     # Pas de lookbehind sur la lettre précédente : les flux PDF aplatis collent souvent
@@ -24,8 +30,8 @@ _ARTICLE_HEADER_RE = re.compile(
     #   (a) « Article 12 : », « Art. 12 — » : séparateur ponctuation OBLIGATOIRE
     #       (insensible à la casse) — forme la plus courante.
     #   (b) « ARTICLE 12 Le présent… » : mot-clé en MAJUSCULES, numéro suivi d'une
-    #       espace puis du corps (majuscule, chiffre d'énumération « 1. », ou « § »),
-    #       SANS ponctuation. C'est le format du Code des douanes CEMAC. La contrainte
+    #       espace puis du corps, SANS ponctuation (le corps peut commencer par une
+    #       parenthèse, un guillemet ou une minuscule). C'est le format du Code des douanes CEMAC. La contrainte
     #       « ARTICLE » majuscule évite les faux positifs : les références internes
     #       sont en minuscules (« l'article 27 prévoit »).
     #   (c) « Art.P‐816.‐ » : préfixe de livre (Livre 5 « Procédures fiscales » du
@@ -35,11 +41,14 @@ _ARTICLE_HEADER_RE = re.compile(
     #       est conservé dans le numéro (« P-816 ») pour ne pas collisionner avec
     #       l'article 816 d'un autre livre.
     r"(?:"
-    r"(?i:(?:article|art\.)\s*)(?P<num>" + _ARTICLE_NUM_RE + r")\s*[\.\-–—:]+\s*"
+    #   (d) sous-article du CGI : lettre ou chiffre romain, puis « .‐ » obligatoire.
+    r"Art\.\s*(?P<numsub>" + _SUB_ARTICLE_NUM_RE + r")\s*\.\s*[‐\-–]\s*"
+    r"|"
+    r"(?i:(?:articles?|art\.)\s*)(?P<num>" + _ARTICLE_SPACED_NUM_RE + "|" + _ARTICLE_NUM_RE + r")\s*[\.\-–—:]+\s*"
     r"|"
     r"(?i:(?:article|art\.)\s*)(?P<numprefix>[A-Z]\s*[‐\-–]\s*" + _ARTICLE_NUM_RE + r")\s*[\.\-–—‐:]+\s*"
     r"|"
-    r"ARTICLE\s*(?P<num2>" + _ARTICLE_NUM_RE + r")(?=\s+(?:[A-ZÀÂÄÉÈÊËÏÎÔÙÛÜÇ§]|\d+[\.\)°]))\s+"
+    r"ARTICLE\s*(?P<num2>" + _ARTICLE_NUM_RE + r")(?=\s+\S)\s+"
     r")"
 )
 
@@ -52,10 +61,29 @@ _INTERNAL_REF_PREFIXES = (
     "dans l'", "par l'", "sous l'", "sur l'", "conformément à l'",
 )
 
-# Heuristique pour détecter une ligne de section (TITRE, CHAPITRE, SECTION, LIVRE, PARTIE).
-_SECTION_HEADER_RE = re.compile(
-    r"(?im)(?:^|\n)\s*(?:(?:titre|chapitre|section|livre|partie|sous-section)\s+[ivxlcdm0-9]+(?:er|ère|ere)?)[\s\.\-–—:]*(?P<label>[^\n]{0,200})"
+# « Art.48 à 51.‐ Abrogés », « Art.135 et 136.‐ Abrogés ».
+_ARTICLE_RANGE_RE = re.compile(
+    r"(?:Articles?|Art\.)\s*(?P<a>\d+)\s*(?P<link>à|et)\s*(?P<b>\d+)\s*[\.:]\s*[‐\-–]?\s*(?=[^\n]{0,60}Abrog)"
 )
+
+# Titres de structure, seuls sur leur ligne et suivis d'un séparateur : « Chapitre II :
+# Des définitions ». Le séparateur écarte « titre II ci-dessus » et « partie à prix unitaire ».
+_HEADING_LEVELS = {
+    "livre": 0, "partie": 0, "titre": 1, "chapitre": 2, "section": 3, "sous-section": 4, "paragraphe": 5,
+}
+_HEADING_RE = re.compile(
+    r"(?P<kind>livre|partie|titre|chapitre|section|sous\s?[-‐]\s?section|paragraphe)\s+"
+    r"(?:\d+|[ivxl]+|unique|préliminaire)(?:\s?(?:er|ère))?\s*(?:[:.\-–—‐]+\s*(?P<label>.*))?",
+    re.IGNORECASE,
+)
+_HEADING_MAX = 240
+_STARTS_BLOCK_RE = re.compile(r"(?i)\s*(?:art(?:icles?|\.)\s*(?:[a-z]\s*[‐-]\s*)?\d|[a-z0-9]{1,3}[\.\)]\s|\[)")
+
+# En-tête de page du Journal officiel : mention en capitales ET numéro « N°… » sur la ligne.
+_JO_HEADER_RE = re.compile(
+    r"(?m)^(?=[^\n]*N\s?°)[^\n]{0,80}JOURNAL\s+OFFICIEL\s+DE\s+LA\s+REPUBLIQUE\s+GABONAISE?\b[^\n]{0,80}(?:\n|\Z)"
+)
+_RULE_LINE_RE = re.compile(r"(?m)^[ \t]*_{4,}[ \t]*(?:\n|\Z)")
 
 _SOFT_HYPHEN = "­"
 
@@ -64,13 +92,59 @@ def _normalize_spaces(text: str) -> str:
     return re.sub(r"[ \t]+", " ", text)
 
 
+def _is_heading(line: str) -> bool:
+    """Titre de structure seul. Une ligne qui contient une phrase n'en est pas un :
+    la traiter comme tel retirerait du texte de loi de l'article."""
+    return (
+        len(line) <= _HEADING_MAX
+        and _HEADING_RE.fullmatch(line) is not None
+        and not re.search(r"[a-zà-ÿ\)][\.;](?:\s|$)|§", line)
+    )
+
+
+def _isolate_headings(raw: str) -> str:
+    """Place chaque titre de structure dans son propre paragraphe.
+
+    Sans cela, le recollage des lignes fond « Section 1 : Du congé de maternité »
+    dans la fin de l'article précédent et aucun chapitre n'est reconnu.
+    """
+    lines = raw.split("\n")
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        line = re.sub(r"\s+", " ", lines[i]).strip()
+        if not _is_heading(line):
+            out.append(lines[i])
+            i += 1
+            continue
+        i += 1
+        # Un intitulé court sur au plus trois lignes supplémentaires.
+        for _ in range(3):
+            nxt = re.sub(r"\s+", " ", lines[i]).strip() if i < len(lines) else ""
+            if (
+                not nxt
+                or line.endswith((".", ";"))
+                or _is_heading(nxt)
+                or _STARTS_BLOCK_RE.match(nxt)
+                or len(line) + len(nxt) > _HEADING_MAX
+            ):
+                break
+            line = f"{line} {nxt}"
+            i += 1
+        out += ["", line, ""]
+    return "\n".join(out)
+
+
 def normalize_pdf_text(raw: str) -> str:
-    """Reconstitue un flux propre depuis l'extraction pypdf : tirets de fin de ligne, espaces, NBSP."""
+    """Reconstitue un flux propre depuis l'extraction pypdf : en-têtes, titres, césures, espaces."""
     if not raw:
         return ""
     t = unicodedata.normalize("NFC", raw)
     t = t.replace(_SOFT_HYPHEN, "")
-    t = t.replace(" ", " ")
+    t = t.replace("\u00a0", " ")
+    t = _JO_HEADER_RE.sub("", t)
+    t = _RULE_LINE_RE.sub("", t)
+    t = _isolate_headings(t)
     # Tirets de césure en fin de ligne : « explica-\ntion » → « explication »
     t = re.sub(r"(\w)[\-‐‑]\s*\n\s*(\w)", r"\1\2", t)
     # Lignes vides multiples → double saut, autres sauts internes → espace
@@ -100,7 +174,7 @@ class Chunk:
 def _is_internal_reference(text: str, match_start: int) -> bool:
     """Vrai si « Article » à match_start est précédé par une expression de référence interne."""
     # 25 caractères avant suffisent pour les préfixes les plus longs.
-    before = text[max(0, match_start - 25): match_start].lower()
+    before = text[max(0, match_start - 25): match_start].lower().replace("’", "'")
     if not before:
         return False
     # Si la fenêtre se termine par début de phrase fort, ce n'est pas une référence.
@@ -120,46 +194,95 @@ def _is_internal_reference(text: str, match_start: int) -> bool:
     return False
 
 
+def header_number(m: re.Match[str]) -> str:
+    """Numéro normalisé porté par une correspondance de _ARTICLE_HEADER_RE."""
+    raw = m.group("num")
+    if raw:
+        raw = re.sub(r"(?<=\d)\s(?=\d)", "", raw)
+    return _normalize_article_number(raw or m.group("numsub") or m.group("numprefix") or m.group("num2") or "")
+
+
 def split_articles(text: str) -> list[ArticleSegment]:
     """Découpe un texte juridique en articles. Si aucun « Article N » détecté, retourne []."""
     if not text:
         return []
-    all_matches = list(_ARTICLE_HEADER_RE.finditer(text))
-    matches = [m for m in all_matches if not _is_internal_reference(text, m.start())]
-    if not matches:
-        return []
-
-    # Repérer la dernière section connue avant chaque match
-    section_iter = list(_SECTION_HEADER_RE.finditer(text))
-
-    def section_at(pos: int) -> str | None:
-        current: str | None = None
-        for sm in section_iter:
-            if sm.start() <= pos:
-                label = (sm.group("label") or "").strip()
-                full = text[sm.start(): sm.end()].strip()
-                current = label or full
-            else:
-                break
-        if current:
-            current = re.sub(r"\s+", " ", current).strip()
-            return current[:240] or None
-        return None
-
-    segments: list[ArticleSegment] = []
-    for i, m in enumerate(matches):
-        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
-        num = _normalize_article_number(
-            m.group("num") or m.group("numprefix") or m.group("num2") or ""
-        )
-        if not num:
+    # (début, fin du titre, numéros portés par ce titre)
+    heads: list[tuple[int, int, list[str]]] = []
+    for m in _ARTICLE_HEADER_RE.finditer(text):
+        if _is_internal_reference(text, m.start()):
             continue
-        body = text[m.end(): end].strip()
+        num = header_number(m)
+        if num:
+            heads.append((m.start(), m.end(), [num]))
+    for m in _ARTICLE_RANGE_RE.finditer(text):
+        first, last = int(m.group("a")), int(m.group("b"))
+        if _is_internal_reference(text, m.start()) or not 0 < last - first <= 60:
+            continue
+        numbers = range(first, last + 1) if m.group("link") == "à" else (first, last)
+        heads.append((m.start(), m.end(), [str(n) for n in numbers]))
+    if not heads:
+        return []
+    heads.sort()
+
+    headings = _find_headings(text)
+    segments: list[ArticleSegment] = []
+    path: dict[int, str] = {}
+    h = 0
+    for i, (start, end, numbers) in enumerate(heads):
+        while h < len(headings) and headings[h][0] < start:
+            _, _, level, label = headings[h]
+            path = {k: v for k, v in path.items() if k < level}
+            path[level] = label
+            h += 1
+        stop = heads[i + 1][0] if i + 1 < len(heads) else len(text)
+        body = text[end:stop]
+        for hs, he, _, _ in reversed(headings[h:]):
+            if hs < stop:
+                body = body[: hs - end] + body[he - end:]
+        body = re.sub(r"\n{3,}", "\n\n", body).strip()
         if not body:
             continue
-        section = section_at(m.start())
-        segments.append(ArticleSegment(numero=num, text=body, titre_section=section))
+        for num in numbers:
+            # Même numéro et même texte à la suite : article imprimé deux fois.
+            if segments and (segments[-1].numero, segments[-1].text) == (num, body):
+                continue
+            segments.append(ArticleSegment(numero=num, text=body, titre_section=_section_label(path)))
     return segments
+
+
+def _find_headings(text: str) -> list[tuple[int, int, int, str]]:
+    """Titres de structure isolés sur leur ligne : (début, fin, niveau, intitulé)."""
+    out: list[tuple[int, int, int, str]] = []
+    for m in re.finditer(r"(?m)^[^\n]{1,%d}$" % _HEADING_MAX, text):
+        hm = _HEADING_RE.fullmatch(m.group().strip())
+        if hm and _is_heading(m.group().strip()):
+            kind = re.sub(r"\s?[-‐]\s?", "-", hm.group("kind").lower())
+            out.append((m.start(), m.end(), _HEADING_LEVELS[kind], m.group().strip()))
+    return out
+
+
+def _section_label(path: dict[int, str]) -> str | None:
+    """« Titre I : … > Chapitre II : … » ; au-delà de 240 caractères, garde le plus précis."""
+    parts = [path[k] for k in sorted(path)]
+    while len(parts) > 1 and len(" > ".join(parts)) > 240:
+        parts.pop(0)
+    return " > ".join(parts)[:240] or None
+
+
+def keep_first_text(segments: list[ArticleSegment]) -> list[ArticleSegment]:
+    """Ne garde que le premier acte d'un numéro du Journal officiel.
+
+    Un numéro publie souvent d'autres actes après le code (décret de promulgation,
+    loi sans rapport) : leurs articles repartent à 1 et seraient cités comme s'ils
+    appartenaient au code. Le dernier article perd aussi les signatures qui suivent.
+    """
+    cut = next((i for i, s in enumerate(segments) if i >= 5 and s.numero == "1"), len(segments))
+    kept = segments[:cut]
+    if kept:
+        last = kept[-1]
+        body = re.split(r"\s*Fait à [A-ZÉ][\w-]+, le ", last.text, maxsplit=1)[0]
+        kept[-1] = ArticleSegment(last.numero, body or last.text, last.titre_section)
+    return kept
 
 
 def _normalize_article_number(raw: str) -> str:
@@ -170,7 +293,8 @@ def _normalize_article_number(raw: str) -> str:
     # Préfixe de livre : « P ‐ 816 » (tiret Unicode du PDF) → « p-816 ». On garde
     # le préfixe, sinon l'article P-816 des Procédures fiscales collisionnerait
     # avec l'article 816 d'un autre livre du même code.
-    s = re.sub(r"^([a-z])\s*[‐\-–]\s*(\d)", r"\1-\2", s)
+    # Idem pour les sous-articles : « 11‐V‐b » → « 11-v-b ».
+    s = re.sub(r"\s*[‐\-–]\s*", "-", s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
 
@@ -216,6 +340,8 @@ def chunk_long_article(body: str, numero: str, max_chars: int = 1500, overlap: i
                 window.rfind(" -"),
                 window.rfind(" §"),
             )
+            if sep_pos <= 0:
+                sep_pos = window.rfind(" ")
             if sep_pos > 0:
                 end = max(start, end - 200) + sep_pos + 1
         prefix = f"Article {numero} (suite) — " if out else f"Article {numero} — "
@@ -234,6 +360,27 @@ def chunk_long_article(body: str, numero: str, max_chars: int = 1500, overlap: i
                 nxt = space + 1
         start = nxt
     return [c for c in out if c]
+
+
+# Au-delà, ni le modèle d'embedding ni le reranker (512 tokens) ne lisent la fin.
+PASSAGE_THRESHOLD = 1800
+PASSAGE_CHARS = 1500
+
+
+def passages_for(chunk: Chunk) -> list[str]:
+    """Textes à indexer pour un article : un seul, ou plusieurs passages s'il est long.
+
+    Les passages ne se recouvrent pas : mis bout à bout ils redonnent l'article, ce
+    que fait le retriever avant de le transmettre au LLM.
+    """
+    if not chunk.numero_article or len(chunk.text) <= PASSAGE_THRESHOLD:
+        return [chunk.text]
+    body = chunk.text.removeprefix(passage_prefix(chunk.numero_article))
+    return chunk_long_article(body, chunk.numero_article, max_chars=PASSAGE_CHARS, overlap=0)
+
+
+def passage_prefix(numero: str, part: int = 0) -> str:
+    return f"Article {numero} (suite) — " if part else f"Article {numero} — "
 
 
 def build_chunks_from_articles(
@@ -299,12 +446,15 @@ def build_chunks_from_text(
     base_meta: dict[str, str] | None = None,
     max_chars: int = 1500,
     one_per_article: bool = False,
+    first_text_only: bool = False,
 ) -> list[Chunk]:
     """Pipeline complet : normalise, tente le split article-aware, sinon fallback générique."""
     cleaned = normalize_pdf_text(text)
     if not cleaned:
         return []
     segments = split_articles(cleaned)
+    if first_text_only:
+        segments = keep_first_text(segments)
     if segments:
         return build_chunks_from_articles(
             segments, base_meta=base_meta, max_chars=max_chars, one_per_article=one_per_article

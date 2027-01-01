@@ -142,3 +142,65 @@ def test_hybrid_rescore_empty():
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+# --- Passages d'articles longs ---------------------------------------------
+
+def _passages(n_parts, size=1000):
+    from src.rag.chunking import passage_prefix
+
+    meta = {"domaine": "travail", "numero_article": "9", "source_key": "k", "segment": 4, "parts": n_parts}
+    return [
+        {"id": f"a9:{p}", "text": passage_prefix("9", p) + f"P{p}" + "x" * size,
+         "meta": {**meta, "part": p}, "dist": 0.1 + p / 100}
+        for p in range(n_parts)
+    ]
+
+
+class _ArticleCollection(_FakeCollection):
+    def get(self, where, include):  # noqa: ANN001
+        rows = [r for rs in self.by_domaine.values() for r in rs if r["meta"].get("segment") == 4]
+        return {"documents": [r["text"] for r in rows], "metadatas": [r["meta"] for r in rows]}
+
+
+def test_long_article_counts_once_and_is_returned_whole(monkeypatch):
+    col = _ArticleCollection({"travail": [*_passages(3), _row(1, "travail", "autre")]})
+    _wire(monkeypatch, col)
+    rows = retriever.search_expanded("question", domaine="travail")
+    assert sorted(r["metadata"]["numero_article"] for r in rows) == ["1", "9"]
+    text = next(r["text"] for r in rows if r["metadata"]["numero_article"] == "9")
+    assert all(f"P{p}x" in text for p in range(3))
+    assert "(suite)" not in text and "[…]" not in text
+
+
+def test_very_long_article_keeps_the_matching_passage(monkeypatch):
+    parts = _passages(20)
+    _wire(monkeypatch, _ArticleCollection({"travail": parts}))
+    hit = retriever._rows_from_chroma_result(
+        {"ids": [["x"]], "documents": [[parts[12]["text"]]], "metadatas": [[parts[12]["meta"]]], "distances": [[0.1]]}, 1
+    )[0]
+    text = retriever._with_full_article(hit)["text"]
+    assert "P12x" in text and "P13x" in text and "P0x" not in text
+    assert text.count("[…]") == 2
+    assert len(text) < retriever.ARTICLE_MAX_CHARS + 100
+
+
+def test_context_is_not_truncated():
+    long = "début " + "m" * 5000 + " fin"
+    assert long in retriever.format_context_for_llm([{"id": "a", "text": long, "metadata": {}}])
+
+
+# --- Fusion des variantes --------------------------------------------------
+
+def test_fusion_keeps_the_keyword_ranking(monkeypatch):
+    # L'article 20 est 13e au score vectoriel, mais seul à contenir les mots de la question.
+    rows = [_row(i, "travail", f"disposition diverse {i}", dist=0.10 + i / 1000) for i in range(1, 20)]
+    rows.append(_row(20, "travail", "durée légale hebdomadaire quarante heures", dist=0.1125))
+    _wire(monkeypatch, _FakeCollection({"travail": rows}))
+    monkeypatch.setattr(retriever.get_settings(), "use_cross_encoder", False)
+    monkeypatch.setattr(retriever.get_settings(), "use_query_rewriter", False)
+    got = retriever.search_expanded("durée légale hebdomadaire", domaine="travail")
+    nums = [r["metadata"]["numero_article"] for r in got]
+    assert "20" in nums[:5]
+    # `score` reste la similarité vectorielle : rag_min_score est calibré dessus.
+    assert all(r["score"] > 0.9 for r in got)

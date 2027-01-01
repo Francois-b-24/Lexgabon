@@ -2,7 +2,7 @@
 
 Une ligne par mesure, puis les conclusions. Détail par question : `last_run.md` pour la dernière mesure, historique git de ce fichier pour les autres.
 
-Scores sur **toutes** les questions du périmètre. R@5 et R@10 sont des moyennes **par domaine**, les autres scores des moyennes par question. Les notes et `last_run.json` donnent le rappel par question, parfois sans celles dont la réponse manque au corpus : d'où de légers écarts. Le jeu de questions a changé aux étapes 7, 8 et 10b : ne pas comparer de part et d'autre.
+Scores sur **toutes** les questions du périmètre. R@5 et R@10 sont des moyennes **par domaine**, les autres scores des moyennes par question. Les notes et `last_run.json` donnent le rappel par question, parfois sans celles dont la réponse manque au corpus : d'où de légers écarts. Le jeu de questions a changé aux étapes 7, 8, 10b et au lot 1 corpus : ne pas comparer de part et d'autre.
 
 ## Mesures
 
@@ -29,6 +29,9 @@ Scores sur **toutes** les questions du périmètre. R@5 et R@10 sont des moyenne
 | Étape 10b — prescription fiscale réintégrée | 2026-08-13 | 32 | 0.40 | 0.42 | 0.38 | 0.34 | 0.25 | 27/28 | 0/32 |
 | Étape 11 — articles-glossaires scindés (max 21k → 1.5k car.) | 2026-08-13 | 32 | 0.33 | 0.35 | 0.33 | 0.29 | 0.25 | 27/28 | 0/32 |
 | Étape 11b — retour à one_per_article (contrôle) | 2026-08-13 | 32 | 0.40 | 0.42 | 0.38 | 0.34 | 0.25 | 27/28 | 0/32 |
+| Lot 1 corpus — questions corrigées, Code du travail du JO 163 Bis | 2027-01-01 | 42 | 0.62 | 0.64 | 0.63 | 0.58 | 0.50 | 27/28 | 0/42 |
+| Lot 2 corpus — découpage réparé, articles longs en passages | 2027-01-01 | 42 | 0.71 | 0.72 | 0.66 | 0.63 | 0.52 | 27/28 | 0/42 |
+| Lot 2 corpus — fusion sur le score hybride | 2027-01-01 | 42 | 0.72 | 0.73 | 0.67 | 0.64 | 0.52 | 27/28 | 0/42 |
 
 ## Note étape 3 — BGE-M3 résultat final
 
@@ -382,3 +385,55 @@ Le cross-encoder classe mieux (9 questions perdent en R@5 sans lui, aucune n'y
 gagne). Sans lui, le LLM reçoit malgré tout les bons articles aussi souvent, mais
 plus bas dans une liste deux fois plus longue. L'effet sur la réponse finale
 d'Ama'IA n'a PAS été mesuré. Réglage : `USE_CROSS_ENCODER` ; défaut inchangé.
+
+## Note — lecture du score « Lot 1 corpus » — 2027-01-01
+
+La hausse de 0.448 à 0.651 vient de la CORRECTION DES QUESTIONS, pas du moteur,
+qui n'a pas changé. Ne pas comparer ce score aux précédents.
+
+| Recall@5 | avec reclassement | sans |
+|---|---|---|
+| 29 questions d'origine, réponses corrigées | 0.580 | 0.454 |
+| 13 questions ajoutées, plus simples | 0.808 | 0.808 |
+| **42 questions** | **0.651** | **0.563** |
+
+Hors périmètre refusées : 27/28. Questions légitimes bloquées : 0/42.
+Mesuré sur une copie de l'index où le Code du travail vient du JO n° 163 Bis ;
+query rewriter désactivé, une exécution. Trois questions « presse en ligne »,
+« droit de rectification », « publicité » retirées : le Code complet de la
+communication n'est pas dans le corpus et leurs numéros attendus étaient inventés.
+Suivre la ligne des 29 questions d'origine, moins flatteuse que le total.
+
+## Note — lecture du score « Lot 2 corpus » — 2027-01-01
+
+Point de comparaison : 0.651 (note précédente), et non 0.62 du tableau.
+Mesuré sur un index temporaire de 3 993 passages ; query rewriter désactivé.
+
+| Recall@5 | avant | après | après, avec chapitre et section dans le texte indexé |
+|---|---|---|---|
+| avec reclassement | 0.651 | **0.710** | 0.683 |
+| sans reclassement | 0.563 | 0.567 | 0.579 |
+
+Écart non établi statistiquement sur 42 questions. Sans reclassement, le
+découpage seul ne change presque rien. Piste suivante : `search_expanded` trie
+la fusion sur le score vectoriel seul et perd l'apport de BM25 (Travail 195 :
+5e au score hybride, puis hors des 12 extraits).
+
+## Note — fusion sur le score hybride — 2027-01-01
+
+`search_expanded` additionne les scores hybrides des variantes au lieu de trier
+sur le score vectoriel seul. Même index temporaire, query rewriter désactivé.
+Moyennes PAR QUESTION ; le tableau « Mesures » moyenne le rappel PAR DOMAINE,
+d'où 0.72 au lieu de 0.734 (et 0.62 au lieu de 0.651 au lot 1).
+
+| | avant | après |
+|---|---|---|
+| Recall@5 avec reclassement | 0.710 | **0.734** |
+| dont 29 questions d'origine | 0.598 | 0.632 |
+| Recall@5 sans reclassement | 0.567 | 0.591 |
+| Rappel sur les 12 extraits, sans reclassement | 0.762 | 0.786 |
+| MRR sans reclassement | 0.525 | 0.608 |
+
+Gain faible : avec reclassement, une seule question change (Travail 195, 0 → 1).
+Aucune ne recule. Écart non établi statistiquement. Somme, maximum et RRF sur le
+score hybride donnent le même Recall@5 ; la somme a le meilleur MRR.

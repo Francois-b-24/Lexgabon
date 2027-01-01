@@ -1,5 +1,9 @@
 # Gold set — évaluation retrieval RAG LexGabon
-# 40 questions couvrant les domaines indexés + questions hors-périmètre.
+# Questions couvrant les domaines indexés + questions hors-périmètre.
+#
+# Articles attendus relus dans les PDF le 1er janvier 2027 et choisis d'après le
+# texte, pas d'après les résultats du moteur : seuls figurent ceux qui contiennent la réponse. À valider par
+# François puis, pour partie, par un juriste (docs/cadrage/corpus-questions-a-valider.md).
 #
 # Champs :
 #   id               : identifiant unique kebab-case
@@ -8,78 +12,89 @@
 #                      (liste vide = question hors-périmètre, attendre 0 résultat)
 #   expected_domain  : domaine déclaré à retriever.search()
 #   difficulty       : easy | medium | trap
+#   preuves          : passage du texte qui justifie chaque article attendu
+#   ajout            : mois d'ajout, pour comparer les scores à questions égales
 #
 # Domaines indexés : travail, impots, hydrocarbures, douane, marche-public, sante, communication
 # Domaines non indexés (hors-périmètre corpus) : civil, penal, commercial, administratif, famille, fonction_publique
 #
-# Sections :
-#   A. Droit du travail      (8 questions)
-#   B. Droit fiscal          (5 questions)
-#   C. Hydrocarbures         (4 questions)
-#   D. Douane                (3 questions)
-#   E. Marchés publics       (4 questions)
-#   F. Santé                 (4 questions)
-#   G. Communication         (4 questions)
-#   H. Hors-périmètre corpus (5 questions — expected_articles vide)
-#   I. Questions pièges      (3 questions — articles abrogés / hors Gabon)
-
 questions:
 
   # ── A. Droit du travail ──────────────────────────────────────────────────
 
   - id: travail-duree-hebdo
     question: Quelle est la durée légale hebdomadaire du travail au Gabon ?
-    expected_articles: ["24", "25"]
+    expected_articles: ["195"]
+    preuves:
+      "195": "la durée légale du travail ne peut excéder quarante heures par semaine"
     expected_domain: travail
     expected_code: "Code du travail"
     difficulty: easy
 
   - id: travail-conges-payes
     question: Combien de jours de congé payé un salarié acquiert-il par mois de service ?
-    expected_articles: ["222", "224"]
-    annotation_note: "corrige : art.222 : congé acquis a raison de 2 jours ouvrables par mois de service effectif"
+    expected_articles: ["222"]
+    preuves:
+      "222": "à raison de deux (2) jours ouvrables par mois de service effectif"
     expected_domain: travail
     expected_code: "Code du travail"
     difficulty: easy
 
   - id: travail-preavis-rupture
     question: Quelle est la durée du préavis en cas de rupture du contrat de travail ?
-    expected_articles: ["54", "55"]
+    expected_articles: ["82"]
+    preuves:
+      "82": "La durée du préavis est déterminée en fonction du temps de présence du travailleur"
     expected_domain: travail
     expected_code: "Code du travail"
     difficulty: easy
 
   - id: travail-conge-maternite
     question: Quels sont les droits d'une salariée en congé de maternité ?
-    expected_articles: ["207", "210"]
+    expected_articles: ["207", "208"]
+    preuves:
+      "207": "Aucun employeur ne peut licencier ou prendre toute autre mesure de représailles contre une femme au motif de sa grossesse"
+      "208": "suspendre son contrat de travail pendant quatorze (14) semaines consécutives"
     expected_domain: travail
     expected_code: "Code du travail"
     difficulty: medium
 
   - id: travail-licenciement-faute
     question: Quelles sont les conditions du licenciement pour faute grave au Gabon ?
-    expected_articles: ["50", "51", "52"]
+    expected_articles: ["63", "64", "66"]
+    preuves:
+      "63": "Le licenciement pour motif personnel est prononcé pour tout motif réel et sérieux"
+      "64": "convoquer celui-ci à un entretien préalable"
+      "66": "doit notifier le licenciement au travailleur"
     expected_domain: travail
     expected_code: "Code du travail"
     difficulty: medium
 
   - id: travail-greve-conditions
     question: Quelles sont les conditions légales d'exercice du droit de grève au Gabon ?
-    expected_articles: ["378", "379", "380"]
+    expected_articles: ["379", "381", "383"]
+    preuves:
+      "379": "La grève est l'arrêt concerté du travail"
+      "381": "sont illicites"
+      "383": "doit être précédé d'un préavis"
     expected_domain: travail
     expected_code: "Code du travail"
     difficulty: medium
 
   - id: travail-delegates-personnel
     question: Quel est le rôle des délégués du personnel dans l'entreprise gabonaise ?
-    expected_articles: ["64", "66", "68"]
+    expected_articles: ["331"]
+    preuves:
+      "331": "Les délégués du personnel ont pour missions"
     expected_domain: travail
     expected_code: "Code du travail"
     difficulty: easy
 
   - id: travail-salaire-minimum
     question: Comment est fixé le salaire minimum interprofessionnel garanti (SMIG) au Gabon ?
-    expected_articles: ["178", "179", "180"]
+    expected_articles: ["179"]
+    preuves:
+      "179": "Le salaire minimum interprofessionnel garanti, en abrégé SMIG"
     expected_domain: travail
     expected_code: "Code du travail"
     difficulty: medium
@@ -88,29 +103,40 @@ questions:
 
   - id: fiscal-is-benefice
     question: Comment est déterminé le bénéfice net imposable à l'impôt sur les sociétés au Gabon ?
-    expected_articles: ["3", "4", "11"]
+    expected_articles: ["8", "11"]
+    preuves:
+      "8": "Le bénéfice imposable est le bénéfice net déterminé"
+      "11": "Le bénéfice net imposable est établi sous déduction"
     expected_domain: impots
     expected_code: "Code général des impôts"
     difficulty: medium
 
   - id: fiscal-tva-regime
     question: Quel est le régime de la taxe sur la valeur ajoutée applicable au Gabon ?
-    expected_articles: ["223", "224", "225"]
+    expected_articles: ["207", "221"]
+    preuves:
+      "207": "Sont assujettis à la taxe sur la valeur ajoutée"
+      "221": "Les taux de TVA sont les suivants"
     expected_domain: impots
     expected_code: "Code général des impôts"
     difficulty: medium
 
   - id: fiscal-retenue-salaires
     question: Comment sont imposés les traitements et salaires au titre de l'IRPP au Gabon ?
-    expected_articles: ["71", "72", "73"]
+    expected_articles: ["90", "94"]
+    preuves:
+      "90": "Sont imposables dans cette catégorie les traitements"
+      "94": "Le montant du revenu imposable est déterminé en déduisant"
     expected_domain: impots
     expected_code: "Code général des impôts"
     difficulty: medium
 
   - id: fiscal-amortissements
     question: Quelles sont les règles d'amortissement des immobilisations pour les entreprises gabonaises ?
-    expected_articles: ["38"]
-    annotation_note: "corrige : art.38 amortissement par composants (OHADA)"
+    expected_articles: ["11-v-a"]
+    preuves:
+      "11-v-a": "font l'objet d'un amortissement par composants"
+    annotation_note: "meme passage que celui valide sous le n° 11 : les sous-articles du CGI sont distincts depuis le lot 2"
     expected_domain: impots
     expected_code: "Code général des impôts"
     difficulty: medium
@@ -118,30 +144,39 @@ questions:
   - id: fiscal-prescription
     question: Quel est le délai de prescription de l'action en recouvrement de l'administration fiscale gabonaise ?
     expected_articles: ["p-872", "p-992"]
+    preuves:
+      "p-872": "L'action en recouvrement des droits se prescrit"
+      "p-992": "sont prescrites à leur profit après un délai de 4 ans"
     expected_domain: impots
     expected_code: "Code général des impôts"
     difficulty: hard
-    annotation_note: "corrige etape 10 : art.P-872 action en recouvrement se prescrit"
 
   # ── C. Hydrocarbures ─────────────────────────────────────────────────────
 
   - id: hydro-partage-production
     question: Qu'est-ce qu'un contrat de partage de production en matière d'hydrocarbures au Gabon ?
-    expected_articles: ["53", "54", "55"]
+    expected_articles: ["61"]
+    preuves:
+      "61": "Le contrat d'exploration et de partage de production définit les conditions"
     expected_domain: hydrocarbures
     expected_code: "Code des hydrocarbures"
     difficulty: easy
 
   - id: hydro-redevance-miniere
     question: Comment est calculée la redevance minière proportionnelle sur les hydrocarbures au Gabon ?
-    expected_articles: ["104", "105"]
+    expected_articles: ["209"]
+    preuves:
+      "209": "assujetti à une redevance minière proportionnelle assise sur la production totale disponible"
     expected_domain: hydrocarbures
     expected_code: "Code des hydrocarbures"
     difficulty: medium
 
   - id: hydro-torchage-gaz
     question: Le torchage du gaz est-il réglementé par le code des hydrocarbures gabonais ?
-    expected_articles: ["124", "125", "126"]
+    expected_articles: ["125", "126"]
+    preuves:
+      "125": "Le torchage et le rejet de gaz sont interdits"
+      "126": "un plan de réduction de torchage de gaz"
     expected_domain: hydrocarbures
     expected_code: "Code des hydrocarbures"
     difficulty: easy
@@ -149,7 +184,8 @@ questions:
   - id: hydro-abandon-puits
     question: Quelles obligations s'imposent à un opérateur lors de l'abandon d'un puits d'hydrocarbures ?
     expected_articles: ["173"]
-    annotation_note: "corrige : art.173 obligations avant toute operation (abandon)"
+    preuves:
+      "173": "le plan d'abandon et de réhabilitation de site"
     expected_domain: hydrocarbures
     expected_code: "Code des hydrocarbures"
     difficulty: medium
@@ -158,22 +194,30 @@ questions:
 
   - id: douane-valeur-en-douane
     question: Comment est déterminée la valeur en douane des marchandises importées au Gabon ?
-    expected_articles: ["28", "29", "30"]
+    expected_articles: ["25", "26"]
+    preuves:
+      "25": "Les méthodes d'évaluation sont énoncées"
+      "26": "La valeur en douane des marchandises importées est leur valeur transactionnelle"
     expected_domain: douane
     expected_code: "Code des douanes"
     difficulty: medium
 
   - id: douane-franchise
     question: Quelles marchandises bénéficient d'une franchise de droits de douane en zone CEMAC ?
-    expected_articles: ["85", "86"]
+    expected_articles: ["276"]
+    preuves:
+      "276": "l'importation en franchise des droits et taxes peut être autorisée"
     expected_domain: douane
     expected_code: "Code des douanes"
     difficulty: medium
 
   - id: douane-entrepot
     question: Quelles sont les règles applicables au régime de l'entrepôt en douane ?
-    expected_articles: ["176", "191"]
-    annotation_note: "corrige : art.176 regime de l'entrepot ; art.191 entrepot prive"
+    expected_articles: ["176", "180", "191"]
+    preuves:
+      "176": "Le régime de l'entrepôt de douane permet le stockage"
+      "180": "L'entrepôt public est accordé"
+      "191": "L'autorisation d'ouvrir un entrepôt privé"
     expected_domain: douane
     expected_code: "Code des douanes"
     difficulty: medium
@@ -182,30 +226,41 @@ questions:
 
   - id: marche-appel-offres-ouvert
     question: Comment se déroule un appel d'offres ouvert pour la passation d'un marché public gabonais ?
-    expected_articles: ["57", "58", "59"]
+    expected_articles: ["58", "81", "88"]
+    preuves:
+      "58": "L'appel d'offres est dit ouvert"
+      "81": "doivent obligatoirement faire l'objet d'un avis d'appel à la concurrence"
+      "88": "Le délai de réception des offres"
     expected_domain: marche-public
     expected_code: "Code du marché public"
     difficulty: easy
 
   - id: marche-gre-a-gre
     question: Dans quels cas peut-on recourir à un marché de gré à gré au Gabon ?
-    expected_articles: ["56", "68"]
+    expected_articles: ["68", "70"]
+    preuves:
+      "68": "Un marché est conclu par entente directe ou de gré à gré"
+      "70": "que dans l'un des cas limitatifs suivants"
     expected_domain: marche-public
     expected_code: "Code du marché public"
     difficulty: medium
 
   - id: marche-avance-demarrage
     question: Quelles sont les conditions d'octroi d'une avance de démarrage dans un marché public gabonais ?
-    expected_articles: ["211", "213"]
-    annotation_note: "corrige : art.211 garanties des avances ; art.213 demandes d'avance"
+    expected_articles: ["208", "209", "213"]
+    preuves:
+      "208": "Des avances de démarrage peuvent être accordées"
+      "209": "Le montant total des avances"
+      "213": "Les demandes d'avance sont formulées par écrit"
     expected_domain: marche-public
     expected_code: "Code du marché public"
     difficulty: medium
 
   - id: marche-resiliation
     question: Dans quels cas un marché public gabonais peut-il être résilié par l'autorité contractante ?
-    expected_articles: ["229", "230"]
-    annotation_note: "corrige : art.229 resiliation a l'initiative de l'Autorite Contractante"
+    expected_articles: ["229"]
+    preuves:
+      "229": "une résiliation à l'initiative de l'Autorité Contractante"
     expected_domain: marche-public
     expected_code: "Code du marché public"
     difficulty: medium
@@ -214,30 +269,43 @@ questions:
 
   - id: sante-pharmacie-ouverture
     question: Quelles sont les conditions d'ouverture d'une pharmacie au Gabon ?
-    expected_articles: ["138", "139", "184"]
+    expected_articles: ["305", "307", "320"]
+    preuves:
+      "305": "L'ouverture et l'exploitation de tout établissement"
+      "307": "L'autorisation est accordée par le Ministre chargé de la Santé"
+      "320": "Toute ouverture d'une nouvelle officine"
     expected_domain: sante
     expected_code: "Code de la santé publique"
     difficulty: easy
 
   - id: sante-vaccination-obligations
     question: Quelles obligations existent en matière de vaccination au Gabon ?
-    expected_articles: ["516", "521"]
-    annotation_note: "corrige : art.516 vaccinations obligatoires chez l'enfant"
+    expected_articles: ["516", "519", "522"]
+    preuves:
+      "516": "La vaccination contre la tuberculose"
+      "519": "le personnel des structures sanitaires publiques et privées est vacciné"
+      "522": "institue par arrêté l'obligation de la vaccination"
     expected_domain: sante
     expected_code: "Code de la santé publique"
     difficulty: easy
 
   - id: sante-secret-medical
     question: Comment le secret médical est-il protégé par le code de la santé gabonais ?
-    expected_articles: ["26", "27", "42"]
+    expected_articles: ["26", "27"]
+    preuves:
+      "26": "Le secret médical est opposable à tous"
+      "27": "Par exception aux dispositions de l'article 26"
     expected_domain: sante
     expected_code: "Code de la santé publique"
     difficulty: medium
 
   - id: sante-don-organes
     question: Quelles sont les règles encadrant le don d'organes au Gabon ?
-    expected_articles: ["164", "167"]
-    annotation_note: "corrige : art.164/167 prelevement d'organes en vue d'un don"
+    expected_articles: ["164", "166", "167"]
+    preuves:
+      "164": "ne peut être opéré que dans l'intérêt thérapeutique direct d'un receveur"
+      "166": "doit exprimer son consentement libre et éclairé par écrit"
+      "167": "sur une personne vivante mineure"
     expected_domain: sante
     expected_code: "Code de la santé publique"
     difficulty: medium
@@ -246,37 +314,149 @@ questions:
 
   - id: comm-reseaux-sociaux
     question: Quelles règles encadrent l'usage des réseaux sociaux numériques au Gabon ?
-    expected_articles: ["1", "2", "3"]
+    expected_articles: ["4", "5", "6"]
+    preuves:
+      "4": "doit obligatoirement s'identifier"
+      "5": "d'en faire un usage licite et loyal"
+      "6": "engage sa responsabilité pour tout dommage"
     expected_domain: communication
     expected_code: "Code de la communication"
     difficulty: easy
 
-  - id: comm-presse-ligne
-    question: Quelles obligations s'imposent aux éditeurs de presse en ligne au Gabon ?
-    expected_articles: ["10", "11", "12"]
-    expected_domain: communication
-    expected_code: "Code de la communication"
-    difficulty: medium
-    known_gap: true
-    annotation_note: "corpus : le PDF indexe ne couvre pas la presse en ligne (s'arrete a l'art.55)"
+  # ── Questions ajoutées le 1er janvier 2027, formulées comme un usager ──────
 
-  - id: comm-droit-rectification
-    question: Comment s'exerce le droit de rectification dans la presse gabonaise ?
-    expected_articles: ["60", "61", "62"]
-    expected_domain: communication
-    expected_code: "Code de la communication"
-    difficulty: medium
-    known_gap: true
-    annotation_note: "corpus : articles 60-62 absents du PDF indexe (s'arrete a l'art.55)"
+  - id: travail-preavis-deux-ans
+    question: "Quel préavis doit respecter un salarié qui a 2 ans d'ancienneté ?"
+    expected_articles: ["82"]
+    preuves:
+      "82": "de 1 an à 3 ans : 1 mois"
+    expected_domain: travail
+    expected_code: "Code du travail"
+    difficulty: easy
+    ajout: 2027-01
 
-  - id: comm-publicite-commerciale
-    question: Quelles sont les règles encadrant la publicité commerciale dans les médias gabonais ?
-    expected_articles: ["80", "81"]
+  - id: travail-essai-cadre
+    question: "Combien de temps peut durer la période d'essai d'un cadre ?"
+    expected_articles: ["49"]
+    preuves:
+      "49": "supérieure à six mois pour les cadres"
+    expected_domain: travail
+    expected_code: "Code du travail"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: travail-indemnite-licenciement
+    question: "Comment se calcule l'indemnité de licenciement ?"
+    expected_articles: ["87", "90"]
+    preuves:
+      "87": "Une indemnité de licenciement est versée"
+      "90": "égale à vingt pour cent (20%)"
+    expected_domain: travail
+    expected_code: "Code du travail"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: travail-semaines-maternite
+    question: "Combien de semaines dure le congé de maternité ?"
+    expected_articles: ["208"]
+    preuves:
+      "208": "quatorze (14) semaines consécutives"
+    expected_domain: travail
+    expected_code: "Code du travail"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: fiscal-is-taux
+    question: "Quel est le taux de l'impôt sur les sociétés au Gabon ?"
+    expected_articles: ["16"]
+    preuves:
+      "16": "Le taux est fixé à 30 %"
+    expected_domain: impots
+    expected_code: "Code général des impôts"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: fiscal-tva-taux
+    question: "Quel est le taux normal de la TVA au Gabon ?"
+    expected_articles: ["221"]
+    preuves:
+      "221": "Taux normal : 18 %"
+    expected_domain: impots
+    expected_code: "Code général des impôts"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: hydro-redevance-superficiaire
+    question: "Quel est le taux de la redevance superficiaire en phase d'exploration ?"
+    expected_articles: ["208"]
+    preuves:
+      "208": "fixé à cent francs CFA par hectare en phase d'exploration"
+    expected_domain: hydrocarbures
+    expected_code: "Code des hydrocarbures"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: douane-commissionnaire
+    question: "Qui peut exercer la profession de commissionnaire en douane ?"
+    expected_articles: ["113"]
+    preuves:
+      "113": "s'il n'a été agréé comme commissionnaire en douane"
+    expected_domain: douane
+    expected_code: "Code des douanes"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: marche-delai-offres
+    question: "Quel est le délai minimum pour répondre à un appel d'offres national ?"
+    expected_articles: ["88"]
+    preuves:
+      "88": "ne peut être inférieur à trente jours calendaires pour les appels d'offres nationaux"
+    expected_domain: marche-public
+    expected_code: "Code du marché public"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: sante-vaccins-gratuits
+    question: "Les vaccins obligatoires des nourrissons sont-ils gratuits ?"
+    expected_articles: ["518"]
+    preuves:
+      "518": "sont gratuits dans les établissements publics de santé"
+    expected_domain: sante
+    expected_code: "Code de la santé publique"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: comm-droit-reponse
+    question: "Comment demander un droit de réponse sur un réseau social ?"
+    expected_articles: ["26", "27"]
+    preuves:
+      "26": "dispose d'un droit de réponse"
+      "27": "est présentée à l'éditeur dans un délai de trois mois"
     expected_domain: communication
     expected_code: "Code de la communication"
-    difficulty: medium
-    known_gap: true
-    annotation_note: "corpus : articles 80-81 absents du PDF indexe (s'arrete a l'art.55)"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: comm-majorite-numerique
+    question: "À partir de quel âge un mineur peut-il créer un compte sur un réseau social ?"
+    expected_articles: ["16", "17"]
+    preuves:
+      "16": "La majorité numérique est fixée à seize ans"
+      "17": "est interdite au mineur âgé de moins de seize ans"
+    expected_domain: communication
+    expected_code: "Code de la communication"
+    difficulty: easy
+    ajout: 2027-01
+
+  - id: comm-usurpation-identite
+    question: "Quelle peine encourt une personne qui usurpe une identité sur un réseau social ?"
+    expected_articles: ["52"]
+    preuves:
+      "52": "Quiconque usurpe l'identité d'un tiers"
+    expected_domain: communication
+    expected_code: "Code de la communication"
+    difficulty: easy
+    ajout: 2027-01
 
   # ── H. Hors-périmètre corpus (5 questions — expected_articles vide) ──────
   # Ces questions relèvent de domaines non encore indexés.

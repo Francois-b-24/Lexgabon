@@ -101,3 +101,11 @@ def test_cited_multiple_variants_in_one_text():
     assert "54bis" in cited
     assert "12" in cited
     assert "1" in cited
+
+
+def test_tax_code_numbers_are_recognised():
+    from src.agent.chat_engine import _cited_article_numbers
+
+    assert _cited_article_numbers("[Article P-872, CGI] et [Article 11-V-b, CGI] et article 12‐1") == {
+        "p-872", "11-v-b", "12-1",
+    }

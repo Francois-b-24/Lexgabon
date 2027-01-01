@@ -55,15 +55,17 @@ There is deliberately **no tool loop, no streaming, no upload route**. Do not re
 
 ## Chunking
 
-`src/rag/chunking.py` is hand-tuned for French legal PDFs flattened by pypdf. It detects article headers even when glued to the previous word, skips internal references (`l'article 12 ci-dessus`), and normalises numbers (`1er`, `12 bis`, `P-816`). Ingestion uses `one_per_article=True`: one chunk per article.
+`src/rag/chunking.py` is hand-tuned for French legal PDFs flattened by pypdf. It detects article headers even when glued to the previous word, skips internal references (`l'article 12 ci-dessus`), and normalises numbers (`1er`, `12 bis`, `P-816`). One `Chunk` = one article. Above 1 800 characters, ingestion indexes it as several passages (`passages_for`; metadata `segment`, `part`, `parts`); the retriever keeps the best passage per article, then sends the whole article to the LLM (up to `ARTICLE_MAX_CHARS`, with `[…]` where cut). Never return several passages of one article: they crowd out the top 5.
 
-After any change to the regex, run `backend/tests/test_chunking.py`. `code-travail-2021.pdf` must stay at **417 segments / 415 unique numbers** (the annexes restart at Article 1).
+`premier_texte_seulement: true` in the manifest drops the other acts printed after the code in the same Journal officiel.
+
+After any change to the regex, run `backend/tests/test_chunking.py` and `test_extraction_defects.py`. `code-travail-2021.pdf` must stay at **417 segments / 415 unique numbers** (the annexes restart at Article 1).
 
 ## Corpus
 
 - PDFs are declared under `files` in `backend/corpus/pdfs/manifest.yaml`; scraped URLs in `backend/corpus/sources.yaml`, limited to `allowed_domains`.
 - Chunk metadata: `citation`, `source_key` (idempotent re-ingestion), `kind`, and when available `numero_article`, `titre_section`, `code`, `reference`, `autorite`, `date`, `slug`, `url`. `SourceItem` (Pydantic) and `SourceList` (React) rely on these names.
-- 7 codes indexed, 3 613 chunks: travail, impôts, santé, douanes CEMAC, hydrocarbures, marchés publics, communication. Civil, penal, OHADA and the Constitution are missing.
+- 7 codes, 3 993 passages once re-ingested: travail, impôts, santé, douanes CEMAC, hydrocarbures, marchés publics, communication. Civil, penal, OHADA and the Constitution are missing.
 
 ## Front
 
