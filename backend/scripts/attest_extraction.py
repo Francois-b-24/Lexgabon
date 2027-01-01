@@ -151,7 +151,7 @@ def main() -> None:
         print(f"introuvable : {ARTICLES_JSONL} (lancer ingest_pdfs.py d'abord)", file=sys.stderr)
         sys.exit(1)
 
-    rows = [json.loads(l) for l in ARTICLES_JSONL.read_text(encoding="utf-8").splitlines() if l.strip()]
+    rows = [json.loads(line) for line in ARTICLES_JSONL.read_text(encoding="utf-8").splitlines() if line.strip()]
     manifest = _load_manifest()
     slug_map = _slug_to_pdf(manifest)
 

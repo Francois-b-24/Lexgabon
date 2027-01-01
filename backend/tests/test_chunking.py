@@ -5,13 +5,14 @@ sur corpus/pdfs/code-travail-2021.pdf.
 """
 from __future__ import annotations
 
-import pytest
+from pathlib import Path
 
 from src.rag.chunking import (
     build_chunks_from_text,
     chunk_long_article,
     split_articles,
 )
+from src.rag.pdf_parser import chunks_from_pdf
 
 
 def test_two_consecutive_articles():
@@ -170,3 +171,15 @@ def test_long_article_keeps_article_number_on_every_part():
     assert len(parts) > 1
     assert parts[0].startswith("Article 42 — ")
     assert all(p.startswith("Article 42 (suite) — ") for p in parts[1:])
+
+
+def test_code_travail_pdf_keeps_reference_counts():
+    """Invariant de référence : 417 segments, 415 numéros uniques.
+
+    Les 2 doublons sont légitimes : les annexes du PDF renumérotent à partir
+    de l'article 1. Un écart ici signale une régression du découpage.
+    """
+    pdf = Path(__file__).resolve().parents[1] / "corpus/pdfs/code-travail-2021.pdf"
+    chunks = chunks_from_pdf(pdf.read_bytes(), one_per_article=True)
+    assert len(chunks) == 417
+    assert len({c.numero_article for c in chunks}) == 415

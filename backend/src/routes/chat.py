@@ -183,9 +183,9 @@ async def api_chat(request: Request, body: ChatRequest):
             hist,
             profile=body.profile,
         )
-    except Exception as e:
+    except Exception:
         logger.exception("chat failed")
-        return JSONResponse({"detail": str(e)}, status_code=502)
+        return JSONResponse({"detail": "Le service est temporairement indisponible. Réessayez dans quelques instants."}, status_code=502)
 
     # Profil non_juriste : pas de citations, pas de sources rendues côté front, pas de structured.
     # Filet de sécurité — le prompt système l'interdit déjà côté LLM.

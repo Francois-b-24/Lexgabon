@@ -39,7 +39,7 @@ Quatre principes structurants :
 
 | Brique | Rôle | Équivalent DS |
 |---|---|---|
-| **Next.js 14 App Router** | Framework React qui fait du SSR (Server-Side Rendering) + RSC (React Server Components) | Comme Streamlit ou Gradio, sauf que le serveur rend du HTML statique optimisé puis « hydrate » côté navigateur. |
+| **Next.js 15 App Router** | Framework React qui fait du SSR (Server-Side Rendering) + RSC (React Server Components) | Comme Streamlit ou Gradio, sauf que le serveur rend du HTML statique optimisé puis « hydrate » côté navigateur. |
 | **TypeScript strict** | Typage statique JS | Comme `pyright` strict en Python. |
 | **Tailwind CSS** | Classes utilitaires pour styler le HTML | Équivalent : utiliser Bootstrap sans écrire de CSS soi-même. |
 | **next-intl** | i18n (FR / EN) | `gettext` pour Python web. |
@@ -53,7 +53,7 @@ Quatre principes structurants :
 | **FastAPI** | Framework HTTP Python | Que tu connais déjà. |
 | **ChromaDB** | Vector store persistant sur disque | FAISS + sqlite combinés. Une « collection » = un index FAISS. |
 | **sentence-transformers** | Calcul d'embeddings | Comme `from sentence_transformers import SentenceTransformer`. |
-| **`multilingual-e5-small`** | Modèle d'embeddings multilingue (FR + EN) | Plus petit que `e5-base`, suffisant pour notre corpus actuel. Changement de modèle = ré-ingestion totale. |
+| **`multilingual-e5-base`** | Modèle d'embeddings multilingue (FR + EN) | Retenu après comparaison avec `e5-small` et `bge-m3` (voir `backend/evals/history.md`). Changement de modèle = ré-ingestion totale. |
 | **Anthropic SDK** | Appel LLM | `openai` SDK mais pour Claude. |
 | **pypdf** | Extraction texte des PDFs | `PyPDF2` que tu as déjà croisé. |
 
@@ -111,7 +111,7 @@ C'est le truc le plus délicat du projet, et c'est entièrement fait à la main 
 - `_normalize_article_number()` — collapse `1er` / `1 er` / `2ème` vers une forme canonique.
 - `chunk_long_article()` — coupe à la phrase si un article dépasse `max_chars = 1500`.
 
-Tests de référence (validés à la main, à figer un jour) :
+Tests de référence (figés dans `backend/tests/test_chunking.py`) :
 
 | Entrée | Sortie attendue |
 |---|---|
@@ -179,10 +179,10 @@ Le flux d'une question utilisateur, de bout en bout :
 - L'auth utilisateur ralentit l'adoption. Le profil est un *modificateur de prompt*, pas une identité.
 - Stockage : cookie (lu par le serveur pour le SSR) + `localStorage` (cohérence client). Pas de PII.
 
-### Pourquoi pas de tests automatisés ?
+### Comment le projet est-il testé ?
 
-- Pas de couverture utile pour le moment : la logique métier la plus délicate (chunking) est une regex testée à la main contre un PDF de référence. Les autres parties sont du CRUD.
-- C'est un manque assumé qui figure dans `05-ameliorations-futures.md`.
+- Front : Vitest (`__tests__/`). Backend : pytest (`backend/tests/`), dont le découpage des articles sur le PDF de référence.
+- La CI GitHub (`.github/workflows/ci.yml`) relance tout à chaque pull request. Les parcours navigateur ne sont pas couverts.
 
 ## Conventions de code à connaître
 

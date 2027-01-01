@@ -10,6 +10,6 @@ Le cahier des charges CDC peut mentionner une URL de backend exposée côté fro
 
 **Backend FastAPI** : variables décrites dans `backend/README.md` et `backend/src/config.py` (`ANTHROPIC_API_KEY`, `CHROMA_*`, `FRONTEND_ORIGINS`, etc.).
 
-**Embeddings Chroma** : le défaut du code est `intfloat/multilingual-e5-small`. Pour activer **`intfloat/multilingual-e5-base`** (meilleure qualité, plus lourd), définir `CHROMA_EMBEDDING_MODEL` côté backend — **réingestion obligatoire** si vous changez de modèle (dimensions / index différents).
+**Embeddings Chroma** : le défaut du code est `intfloat/multilingual-e5-base`. Changer `CHROMA_EMBEDDING_MODEL` impose une **réingestion complète** (dimensions différentes).
 
 **Flags RAG** : `USE_HYBRID_RAG=true` par défaut (re-fetch élargi + re-score lexical sur les candidats vectoriels). `USE_RERANK=true` par défaut depuis la refonte du chunking article-aware (tri additionnel par recouvrement lexical). Pour désactiver l'un ou l'autre, surcharger dans l'environnement.

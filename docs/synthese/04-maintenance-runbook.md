@@ -15,7 +15,7 @@ C'est l'opération la plus fréquente et la plus structurante. Cinq étapes : d�
 
 ### Étape 1 — Déposer le PDF
 
-Le `.gitignore` exclut les `*.pdf`. Pour l'ingestion locale, tu peux les poser dans `backend/corpus/pdfs/`. Pour Render, voir l'étape 3.
+Pose le fichier dans `backend/corpus/pdfs/`. Les PDF sont versionnés et embarqués dans l'image Docker du backend.
 
 ```bash
 # Convention de nommage : kebab-case, identifiant + année si pertinent
@@ -58,7 +58,7 @@ Le script :
 2. Pour chaque PDF, calcule un `source_key = sha256(relpath)` → idempotent : ré-exécution sans risque.
 3. Extrait le texte (pypdf), normalise (soft-hyphen, NBSP, line-rejoin).
 4. Chunke en mode article-aware (regex `Article N`).
-5. Calcule les embeddings (`multilingual-e5-small`).
+5. Calcule les embeddings (`multilingual-e5-base`).
 6. Insère dans Chroma (collection `droit_gabonais`).
 
 Tu dois voir une ligne par PDF avec un nombre de chunks. Pour le Code du travail : ~417 chunks attendus. Pour un texte plus court, c'est normal d'avoir 30-100.

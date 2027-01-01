@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Two cooperating apps in the same repo:
 
-- **Next.js 14 (App Router)** at the root — public site, authenticated app, and API routes that **proxy** to the backend.
+- **Next.js 15 (App Router)** at the root — public site, authenticated app, and API routes that **proxy** to the backend.
 - **FastAPI Python service** in `backend/` — chatbot engine (RAG + one Anthropic call), Chroma vector store, corpus ingestion scripts. Never expose this URL to the browser: the only way the front talks to it is via `LEGAL_AGENT_API_BASE_URL` consumed server-side in `app/api/chat/route.ts`.
 
 Shared infra in `docker-compose.yml`: Postgres 16 (with pgvector), Meilisearch 1.11, the FastAPI backend.
@@ -21,7 +21,7 @@ cp .env.example .env.local        # set LEGAL_AGENT_API_BASE_URL=http://127.0.0.
 npm run dev                       # localhost:3000, middleware redirects to /fr or /en
 npm run lint
 npm run build                     # production bundle; type-checks via Next
-npx tsc --noEmit                  # standalone TS check
+npm run typecheck                 # standalone TS check (tsc --noEmit)
 npx drizzle-kit generate          # produce migration from lib/db/schema.ts
 npx drizzle-kit push              # apply schema to DATABASE_URL (requires direct Supabase connection, not pooler — see Supabase Dashboard → Settings → Database → Direct connection)
 ```
@@ -48,23 +48,23 @@ Docker shortcut: `docker compose up backend` (postgres / meilisearch can be star
 ### Common npm scripts (root)
 
 ```bash
-npm run test                   # vitest (one-shot). The harness is wired, but coverage is currently empty.
+npm run test                   # vitest (one-shot), suites in __tests__/
 npm run test:watch             # vitest watch mode
 npm run db:ingest-articles     # reads chunked corpus → upserts the `articles` table in Postgres
 npm run db:seed-domaines       # populates the reference `domaines` rows
 npm run db:seed-veille         # seed the veille table from OFFICIAL_VEILLE_FEED
-npm run db:seed-text-versions  # seed `versions_textes` (used by /textes/[…]/comparer demo)
+npm run db:seed-text-versions  # DEMO ONLY: inserts a fictitious law — never run against production
 npm run search:index           # rebuilds the Meilisearch `articles` index from Postgres
 ```
 
-These rely on `DATABASE_URL` / `MEILISEARCH_*` env vars being set. They are idempotent.
+These rely on `DATABASE_URL` / `MEILISEARCH_*` env vars being set. They are idempotent. Python scripts are catalogued in `backend/scripts/README.md`.
 
 **Important**: `npm run` scripts do not load `.env.local` automatically. Pass vars explicitly:
 ```bash
 DATABASE_URL="..." MEILISEARCH_HOST="..." MEILISEARCH_API_KEY="..." npm run search:index
 ```
 
-There is no meaningful test coverage today. The vitest harness exists but is mostly empty — the hand-validated chunking invariants below are still the only de-facto regression suite.
+Tests: `npm test` (vitest) and, from `backend/`, `python3 -m pytest` + `ruff check .`. `.github/workflows/ci.yml` runs lint, typecheck, tests, build, backend tests and a critical-level `npm audit` on every PR and on `main`.
 
 ## Chatbot pipeline (the most important architecture)
 
@@ -88,7 +88,7 @@ There is **no multi-tool agent loop** and **no SSE streaming**. The mode-flag `u
 - Articles longer than `max_chars` (1500) are split with `chunk_long_article` at sentence boundaries, keeping `Article N (suite) — ` as a prefix.
 - `src/rag/pdf_parser.py` adds the pypdf extraction + soft-hyphen / NBSP / line-rejoin normalisation before splitting.
 
-If you change the regex or boundary rules, run `chunks_from_pdf` on `corpus/pdfs/code-travail-2021.pdf` and check the result stays around **417 segments / 415 unique numbers / 2 expected duplicates** (the duplicates are legitimate — the file's annexes restart numbering at `Article 1`). Synthetic regressions to keep passing: `Article 1: Foo. Article 2 — Bar.` → 2 ; `Article 54: La. Dans l'article 54 ci-dessus, voir.` → 1 ; `aux articles 12 et 13 du code` → 0 ; `Cet article 12 vise. Article 13: New.` → 1. **These tests live nowhere** — they were validated by hand. If you touch chunking heavily, consider freezing them in a `tests/` directory.
+If you change the regex or boundary rules, run `chunks_from_pdf` on `corpus/pdfs/code-travail-2021.pdf` and check the result stays around **417 segments / 415 unique numbers / 2 expected duplicates** (the duplicates are legitimate — the file's annexes restart numbering at `Article 1`). Synthetic regressions to keep passing: `Article 1: Foo. Article 2 — Bar.` → 2 ; `Article 54: La. Dans l'article 54 ci-dessus, voir.` → 1 ; `aux articles 12 et 13 du code` → 0 ; `Cet article 12 vise. Article 13: New.` → 1. All of these are frozen in `backend/tests/test_chunking.py`. Counts are measured with `one_per_article=True` (the ingestion mode).
 
 ## Corpus and metadata invariants
 
@@ -98,7 +98,7 @@ For PDFs, declare metadata in `backend/corpus/pdfs/manifest.yaml` (`titre`, `cod
 
 `verify_corpus.py` targets: **≥ 5000 chunks, ≥ 80 % with `numero_article`**. Below those, the audit raises explicit alerts.
 
-**Current corpus reality**: 7 codes indexed (~3 277 chunks) — Code du travail, Code général des impôts, Code de la santé publique, Code des douanes (CEMAC), Code des hydrocarbures, Code du marché public, Code de la communication. Codes civil, pénal, OHADA uniform acts, Constitution, CEMAC/COBAC regulations are still missing. RAG outside these 7 codes will fall back to model knowledge with the "Sources indexées : index incomplet" disclaimer.
+**Current corpus reality**: 7 codes indexed (3 613 chunks) — Code du travail, Code général des impôts, Code de la santé publique, Code des douanes (CEMAC), Code des hydrocarbures, Code du marché public, Code de la communication. Codes civil, pénal, OHADA uniform acts, Constitution, CEMAC/COBAC regulations are still missing. RAG outside these 7 codes will fall back to model knowledge with the "Sources indexées : index incomplet" disclaimer.
 
 ## Front routing and i18n
 
@@ -110,7 +110,7 @@ For PDFs, declare metadata in `backend/corpus/pdfs/manifest.yaml` (`titre`, `cod
 ## Data layer
 
 - Drizzle schema in `lib/db/schema.ts` (Postgres + pgvector for the `chunks` table). `drizzle.config.ts` reads `DATABASE_URL`.
-- Supabase used only for auth (magic link) + webhooks. Browser side: `lib/supabase/client.ts`. Server side: `lib/supabase/server.ts`.
+- Supabase used only for auth (magic link) + webhooks. Browser side: `lib/supabase/client.ts`. There is no server-side client: no route is protected yet.
 - Meilisearch backs `/api/search` and the `/recherche` page for full-text. The index is named **`articles`** and is **1 document per article** (not per text). Document IDs follow the shape `<texteId>__<numero>` with `__` as separator (Meili rejects `:`, spaces in numbers become `-`). Rebuild from Postgres with `npm run search:index`. The live article count is exposed via `getIndexedArticlesCount()` in `lib/search-service.ts` and displayed on the landing and search pages.
 - Filter checkboxes on `/recherche` auto-submit on change via `components/recherche/filter-form-client.tsx` (a `"use client"` component that holds its own `<form>` with a `formRef.current?.requestSubmit()` on each checkbox `onChange`).
 - The chatbot does **not** read from Meilisearch — it queries Chroma directly via the backend.
@@ -127,8 +127,8 @@ For PDFs, declare metadata in `backend/corpus/pdfs/manifest.yaml` (`titre`, `cod
 - Front on **Vercel** — `LEGAL_AGENT_API_BASE_URL` is a *server-only* env var (do not prefix with `NEXT_PUBLIC_`). `/api/chat` has `maxDuration = 300`.
 - Backend on **Render** — set `WARM_RAG_ON_STARTUP=true` on instances ≥ ~1 GB RAM (otherwise the embedding model load races the `/health` check). Mount a persistent volume for `CHROMA_PATH`. Re-ingest the corpus on first deploy: `PYTHONPATH=. python3 scripts/ingest_pdfs.py --skip-duplicates` from the running instance.
 - **Health endpoints** — FastAPI exposes `GET /health` (`backend/src/app.py:62`, returns `{status: ok}` lazily without warming Chroma). The Next proxy `app/api/chat/health/route.ts` is the user-facing entry: it returns a JSON envelope with diagnostic hints when the backend is unreachable, timed out (~4 min 40), or replied non-200. Useful for Vercel + Render smoke tests.
-- **Daily cron** — `vercel.json` triggers `GET /api/ingest/cron` every day at 03:00 UTC. Authenticated via `CRON_SECRET` (Bearer header). The Next route calls the backend scraper `POST /api/veille/scrape` (also `CRON_SECRET`-gated) and **falls back** to the static `OFFICIAL_VEILLE_FEED` if the backend is unreachable. The response envelope carries `source: "scrape" | "fallback"` — useful to confirm which path ran.
-- **Dynamic corpus status** — backend exposes `GET /api/corpus/status` (total chunks, distinct articles, sources, last_updated). The Next side reads it from `lib/corpus-status.ts` with `revalidate: 3600`; if the backend is down, the landing falls back to static counts from `OFFICIAL_VEILLE_FEED`.
+- **Daily cron** — `vercel.json` triggers `GET /api/ingest/cron` every day at 03:00 UTC. Authenticated via `CRON_SECRET` (Bearer header), which must be set to the same value on Vercel **and** Render: the backend route answers 503 when it is missing. The Next route calls the backend scraper `POST /api/veille/scrape` (also `CRON_SECRET`-gated) and **falls back** to the static `OFFICIAL_VEILLE_FEED` if the backend is unreachable. The response envelope carries `source: "scrape" | "fallback"` — useful to confirm which path ran.
+- **Dynamic corpus status** — backend exposes `GET /api/corpus/status` (total chunks, distinct articles, sources, last_updated). Not consumed by the front today: landing figures come from `lib/landing-stats.ts` (Postgres + Meilisearch).
 - Operational docs live in `docs/`:
   - Step-by-step deployment / debugging / runbook: `docs/synthese/04-maintenance-runbook.md` (start here when reviving the project).
   - Big-picture architecture and rationale: `docs/synthese/02-architecture-technique.md`.

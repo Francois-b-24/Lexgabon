@@ -8,17 +8,11 @@
 
 - **Objectif** : présenter LexGabon en une page, expliquer en 3 phrases ce que c'est, donner accès à l'app et à Ama'IA.
 - **Contenu** : hero (titre + sous-titre + CTA « Découvrir ALIN »), bandeau de statistiques (textes indexés, sources, accès), carte du Gabon stylisée, citation finale.
-- **Données affichées** : volume corpus et nombre de sources tirés de `/api/corpus/status` (avec `revalidate: 3600` → MAJ toutes les heures). Si l'endpoint backend ne répond pas, fallback sur les compteurs statiques de `OFFICIAL_VEILLE_FEED`.
+- **Données affichées** : nombre d'articles (Meilisearch) et date de dernière publication (Postgres), via `lib/landing-stats.ts`. Affiche « — » si l'index est indisponible.
 - **Fichiers clés** :
   - `app/[locale]/(marketing)/page.tsx` — composition de la page.
-  - `lib/corpus-status.ts` — appel backend.
+  - `lib/landing-stats.ts` — chiffres affichés.
   - `messages/{fr,en}.json` — clés `Landing.*` (hero, CTA, stats, citation).
-
-### `/methodologie`
-
-- **Objectif** : transparence sur la méthode (d'où viennent les textes, comment ils sont structurés, ce que Ama'IA peut et ne peut pas faire).
-- **À mettre à jour** quand le corpus s'étoffe ou quand la méthode change.
-- **Fichiers** : `app/[locale]/(marketing)/methodologie/page.tsx` + clés `Methodologie.*`.
 
 ### `/mentions-legales` et `/cgu`
 
@@ -29,9 +23,9 @@
 
 ### `/textes` — Index des textes
 
-- **Objectif** : lister tous les textes ingérés, regroupés par source (Journal officiel, OHADA, …).
-- **Données** : lit la table `textes` (Drizzle). Affiche aussi la veille (`/api/veille`) en complément si la DB est vide.
-- **Fichiers** : `app/[locale]/(app)/textes/page.tsx` + `lib/textes-service.ts`.
+- **Objectif** : lister tous les textes ingérés.
+- **Défaut connu (lot 2)** : la page liste en réalité la veille statique (`OFFICIAL_VEILLE_FEED`), dont les liens mènent à des 404.
+- **Fichiers** : `app/[locale]/(app)/textes/page.tsx`.
 
 ### `/textes/[source]/[slug]` — Page d'un texte
 
@@ -92,7 +86,6 @@
 
 | Route | État | Fonction |
 |---|---|---|
-| `/compte` | Stub | Vue d'ensemble (placeholder). |
 | `/compte/favoris` | Stub | Articles enregistrés (à implémenter). |
 | `/compte/alertes` | Stub | Abonnements veille par domaine (à implémenter). |
 | `/compte/historique` | Stub | Historique des questions Ama'IA (à implémenter). |
@@ -107,7 +100,7 @@
 | `/api/search` | GET | — | Recherche full-text Meili (ou sémantique via backend si `mode=semantic`). |
 | `/api/articles` | GET | — | Récupère un article (par ID ou slug+numero). Utilisé par le popover Ama'IA. |
 | `/api/ingest/cron` | GET | Bearer `CRON_SECRET` | Cron Vercel quotidien (03:00 UTC). Appelle le scraper backend puis fallback sur `OFFICIAL_VEILLE_FEED`. |
-| `/api/webhooks/supabase` | POST | header `x-supabase-signature == SUPABASE_WEBHOOK_SECRET` | Webhook Supabase (event auth). |
+| `/api/webhooks/supabase` | POST | header `x-supabase-signature == SUPABASE_WEBHOOK_SECRET` (503 si non configuré) | Webhook Supabase (event auth). |
 
 ## Routes backend (côté Render — non exposées au navigateur)
 

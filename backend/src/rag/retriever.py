@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import logging
 import re
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -341,6 +340,9 @@ def _rrf_fuse(
 ) -> dict[str, dict[str, Any]]:
     """Reciprocal Rank Fusion sur plusieurs listes ordonnées.
 
+    Non utilisée par `search_expanded` (régression mesurée, voir son commentaire) ;
+    conservée pour de futures comparaisons.
+
     Pour chaque document d apparaissant à la position r (1-indexed) dans une
     liste, son score RRF s'incrémente de 1 / (k_rrf + r). Les documents
     absents d'une liste ne contribuent pas. Retourne un dict id→row avec le
@@ -369,12 +371,12 @@ def search_expanded(
     domaine: str | None = None,
     citation_intent: bool = False,
 ) -> list[dict[str, Any]]:
-    """Requêtes multiples (original + boost + variantes rewriter) fusionnées par RRF.
+    """Requêtes multiples (original + boost + variantes rewriter) fusionnées par score max.
 
     Pipeline :
       1. Variantes = [original, boost_domaine] + rewriter (2 reformulations Haiku, LRU 500)
       2. fetch top-k Chroma + hybride BM25 pour chacune → listes ordonnées
-      3. Fusion RRF(k=60) sur l'union
+      3. Fusion par score maximal sur l'union
       4. Cross-encoder reranker top-6 sur les meilleurs candidats
 
     Si un domaine connu est indiqué, on filtre d'abord sur ce domaine ; si le

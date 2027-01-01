@@ -4,7 +4,6 @@ On mocke l'appel Anthropic pour ne pas dépendre du réseau.
 """
 from __future__ import annotations
 
-import pytest
 
 
 # ── query_rewriter ────────────────────────────────────────────────────────────
@@ -129,35 +128,25 @@ def test_rrf_k60_parameter_effect():
     assert score_60 < score_1  # 1/(60+1) < 1/(1+1)
 
 
-def test_search_expanded_uses_rrf_when_rewriter_active(monkeypatch):
-    """search_expanded appelle _rrf_fuse quand use_query_rewriter=True."""
+def test_search_expanded_keeps_best_score_across_variants(monkeypatch):
+    """Chaque variante est recherchée et un article garde son meilleur score."""
     from src.rag import retriever
 
-    class _FakeCol:
-        def query(self, *, query_embeddings, n_results, where=None):
-            ids = [f"id{i}" for i in range(n_results)]
-            docs = [f"doc {i}" for i in range(n_results)]
-            metas = [{"domaine": "travail", "numero_article": str(i)} for i in range(n_results)]
-            dists = [0.1] * n_results
-            return {"ids": [ids], "documents": [docs], "metadatas": [metas], "distances": [dists]}
+    def _row(rid, score):
+        return {"id": rid, "text": "", "score": score, "metadata": {}}
 
-    monkeypatch.setattr(retriever, "_get_collection", lambda: _FakeCol())
-    monkeypatch.setattr(retriever, "_ef", object())
-    monkeypatch.setattr(retriever, "embed_query_text", lambda ef, q: [0.0] * 768)
-    monkeypatch.setattr(retriever, "_known_domaines", lambda: set())
+    results = {
+        "durée du travail": [_row("commun", 0.5), _row("original", 0.6)],
+        "variante juridique": [_row("commun", 0.9), _row("variante", 0.7)],
+    }
+    monkeypatch.setattr(retriever, "search_main", lambda q, k, where=None: results[q])
     monkeypatch.setattr("src.agent.prompts.rag_search_query_variants", lambda q, d: [q])
-    # Rewriter retourne 1 variante
     monkeypatch.setattr("src.rag.query_rewriter.rewrite", lambda q: ["variante juridique"])
-    monkeypatch.setattr(retriever.get_settings(), "use_query_rewriter", True, raising=False)
-    monkeypatch.setattr(retriever.get_settings(), "use_cross_encoder", False, raising=False)
+    for flag, value in (("use_query_rewriter", True), ("use_cross_encoder", False), ("use_rerank", False)):
+        monkeypatch.setattr(retriever.get_settings(), flag, value, raising=False)
 
-    rrf_calls = {"n": 0}
-    _orig_rrf = retriever._rrf_fuse
+    rows = retriever.search_expanded("durée du travail")
 
-    def _spy_rrf(ranked_lists, k_rrf=60):
-        rrf_calls["n"] += 1
-        return _orig_rrf(ranked_lists, k_rrf=k_rrf)
-
-    monkeypatch.setattr(retriever, "_rrf_fuse", _spy_rrf)
-    retriever.search_expanded("durée du travail")
-    assert rrf_calls["n"] >= 1
+    assert [(r["id"], r["score"]) for r in rows] == [
+        ("commun", 0.9), ("variante", 0.7), ("original", 0.6),
+    ]

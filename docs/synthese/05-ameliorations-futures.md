@@ -6,22 +6,11 @@
 
 ### Ingérer le reste du corpus juridique
 
-- **Pourquoi P0** : aujourd'hui, seul le Code du travail est ingéré. Toute question hors droit du travail tombe en *fallback* : Ama'IA répond avec « index incomplet » et compte sur sa connaissance générale, ce qui contredit l'identité du projet (« réponses fondées sur le corpus indexé »).
+- **Pourquoi P0** : 7 codes sont ingérés ; les Codes civil et pénal, la Constitution et les actes OHADA manquent. Une question sur ces matières tombe en *fallback* : Ama'IA répond avec « index incomplet » et compte sur sa connaissance générale, ce qui contredit l'identité du projet (« réponses fondées sur le corpus indexé »).
 - **Effort** : L (gros). Pas technique — fastidieux. Chaque PDF prend 10-30 min de setup (manifest + ingestion + vérif).
 - **Périmètre minimum souhaitable** : Code civil, Code pénal, Code de commerce, Constitution, 4-5 actes uniformes OHADA majeurs (sociétés, sûretés, procédures collectives, droit commercial général).
 - **Prérequis** : récupérer les PDFs officiels (Journal officiel Gabon + ohada.org).
 - **Comment commencer** : voir `04-maintenance-runbook.md` section 1.
-
-### Geler les tests de chunking
-
-- **Pourquoi P0** : la regex de détection d'articles est le cœur fragile du projet. Tout changement peut casser silencieusement (un PDF qui passe de 415 à 380 chunks ne se voit pas tout de suite). Aujourd'hui ces invariants sont validés à la main.
-- **Effort** : S. Créer un `backend/tests/test_chunking.py` avec `pytest` + 8-10 cas synthétiques (déjà listés dans `CLAUDE.md`).
-- **Cas à figer** :
-  - `Article 1: Foo. Article 2 — Bar.` → 2
-  - `Article 54: La. Dans l'article 54 ci-dessus, voir.` → 1
-  - `aux articles 12 et 13 du code` → 0
-  - `Cet article 12 vise. Article 13: New.` → 1
-  - Un test bout-en-bout sur `code-travail-2021.pdf` qui vérifie `len(chunks) == 417`.
 
 ## P1 — Améliore l'expérience sans révolution
 
@@ -74,8 +63,8 @@
 
 ### Améliorer le ranking RAG
 
-- **Valeur** : on peut passer du `multilingual-e5-small` à `e5-base` (qualité ↑, RAM ↑). Ou ajouter un *reranker* dédié (`bge-reranker-multilingual`).
-- **Effort** : M. **Ré-ingestion totale obligatoire** si on change le modèle d'embeddings.
+- **État** : `e5-base` et un reranker sont en place ; Recall@5 moyen de 0,448 sur 29 questions (`backend/evals/history.md`).
+- **Effort** : M. Mesurer toute modification avec `backend/scripts/eval_retrieval.py`.
 
 ### Cache des réponses chatbot
 
@@ -124,7 +113,7 @@ Ce ne sont pas des features, mais des points de vigilance.
 
 | Item | Sévérité | Symptôme à surveiller |
 |---|---|---|
-| Pas de tests automatisés | Élevée | Régressions silencieuses (cf. P0 ci-dessus). |
+| Pas de tests de bout en bout | Moyenne | Un parcours cassé (lien 404, recherche vide) n'est pas vu par la CI. |
 | Profil utilisateur en cookie/localStorage | Moyenne | Bascule délicate si on active l'auth — il faudra migrer le cookie. |
 | `manifest.yaml` à la main | Moyenne | Source d'erreurs humaines (slug en double, domaine non listé). Un script de validation aiderait. |
 | Chroma sur un disque Render | Moyenne | Si l'instance Render est recréée et le volume mal monté, le corpus disparaît. Procédure de restore documentée. |
@@ -136,7 +125,7 @@ Ce ne sont pas des features, mais des points de vigilance.
 Si tu reviens dans 3 mois et que tu veux maximiser l'impact en 1 journée :
 
 1. **Mâtin** — Ingérer 1 ou 2 nouveaux codes (Code civil, Code pénal). Refait l'exercice « bout-en-bout » et te remet en jambes.
-2. **Après-midi** — Écrire `backend/tests/test_chunking.py` avec pytest. Figer les 8 cas listés ci-dessus. Brancher un GitHub Actions pour les exécuter à chaque PR.
+2. **Après-midi** — Ajouter un test de bout en bout (Playwright) sur le parcours recherche → article.
 3. **Soir** — Installer Sentry sur le front (10 minutes). Tu verras à la prochaine erreur prod ce qui s'est passé.
 
 C'est le combo qui rapporte le plus pour le moins d'effort.

@@ -26,10 +26,11 @@ services:
       - "8000:8000"
     environment:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-4-20250514}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-4-6}
       FRONTEND_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
       CHROMA_PATH: /data/chroma
       REDIS_URL: ${REDIS_URL:-}
+      CRON_SECRET: ${CRON_SECRET:-}
     volumes:
       - chroma_data:/data/chroma
 

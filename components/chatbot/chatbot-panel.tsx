@@ -12,10 +12,11 @@ import { QuestionSuggestions } from "@/components/chatbot/question-suggestions";
 import { ThemeSelector } from "@/components/chatbot/theme-selector";
 import { ProfileSwitcher } from "@/components/layout/profile-switcher";
 import type { SuggestionDomaine } from "@/lib/amaia-suggestions";
-import type {
-  ChatSource,
-  RetrievalDecision,
-  StructuredAnswer,
+import {
+  MAX_QUESTION_CHARS,
+  type ChatSource,
+  type RetrievalDecision,
+  type StructuredAnswer,
 } from "@/lib/chatbot-types";
 
 type Role = "user" | "assistant";
@@ -391,6 +392,7 @@ export default function ChatbotPanel({ welcome }: { welcome: string }) {
               onKeyDown={onTextareaKeyDown}
               placeholder={t("placeholder")}
               rows={1}
+              maxLength={MAX_QUESTION_CHARS}
               disabled={loading}
               className="max-h-40 min-h-9 w-full resize-none bg-transparent text-[15px] text-white outline-none placeholder:text-white/30 disabled:opacity-50"
             />
