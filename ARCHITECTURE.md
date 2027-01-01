@@ -20,33 +20,32 @@ Plateforme open-access de droit gabonais. Trois services qui parlent entre eux, 
 │                                                             │
 │  Variables d'env (server-only sauf NEXT_PUBLIC_*) :         │
 │    LEGAL_AGENT_API_BASE_URL, DATABASE_URL,                  │
-│    MEILISEARCH_HOST, MEILISEARCH_API_KEY,                   │
 │    CRON_SECRET, NEXT_PUBLIC_SITE_URL                        │
 └────┬──────────────────────────────────────────────┬─────────┘
      │ Drizzle (postgres-js)                        │ fetch HTTPS
-     │ Meili SDK                                    │ (server-only)
+     │ (données et recherche)                       │ (server-only)
      ▼                                              ▼
-┌──────────────┐  ┌──────────────┐  ┌──────────────────────────┐
-│  Postgres    │  │  Meilisearch │  │  Render — FastAPI        │
-│  (Supabase)  │  │  (Cloud)     │  │  Ama'IA + Chroma         │
-│              │  │              │  │                          │
-│  Tables :    │  │  Index :     │  │  Routes :                │
-│  - sources   │  │  - articles  │  │  - POST /api/chat        │
-│  - textes    │  │  (1 doc =    │  │  - POST /api/search-     │
-│  - articles  │  │   1 article) │  │    semantic              │
-│  - chunks    │  │              │  │  - GET  /api/corpus/     │
-│  - text_     │  │              │  │    status                │
-│    versions  │  │              │  │  - POST /api/veille/     │
-│  - veille_   │  │              │  │    scrape                │
-│    items     │  │              │  │  - GET  /health          │
-│  - domaines  │  │              │  │                          │
-│  - profils,  │  │              │  │  Données locales :       │
-│    favoris,  │  │              │  │  - /data/chroma          │
-│    alertes,  │  │              │  │    (disque persistant)   │
-│    convers., │  │              │  │  - corpus/pdfs/*.pdf     │
-│    messages, │  │              │  │  - corpus/sources.yaml   │
-│    quotas    │  │              │  │                          │
-└──────────────┘  └──────────────┘  └──────────────────────────┘
+┌──────────────┐                    ┌──────────────────────────┐
+│  Postgres    │                    │  Render — FastAPI        │
+│  (Supabase)  │                    │  Ama'IA + Chroma         │
+│              │                    │                          │
+│  Tables :    │                    │  Routes :                │
+│  - sources   │                    │  - POST /api/chat        │
+│  - textes    │                    │  - POST /api/search-     │
+│  - articles  │                    │    semantic              │
+│  - chunks    │                    │  - GET  /api/corpus/     │
+│  - text_     │                    │    status                │
+│    versions  │                    │  - POST /api/veille/     │
+│  - veille_   │                    │    scrape                │
+│    items     │                    │  - GET  /health          │
+│  - domaines  │                    │                          │
+│  - profils,  │                    │  Données locales :       │
+│    favoris,  │                    │  - /data/chroma          │
+│    alertes,  │                    │    (disque persistant)   │
+│    convers., │                    │  - corpus/pdfs/*.pdf     │
+│    messages, │                    │  - corpus/sources.yaml   │
+│    quotas    │                    │                          │
+└──────────────┘                    └──────────────────────────┘
 ```
 
 ## Pipeline d'ingestion
@@ -71,12 +70,7 @@ PYTHONPATH=. python3 scripts/ingest_pdfs.py --skip-duplicates
         npm run db:ingest-articles
                 │
                 └─► Postgres : tables sources / textes / articles
-                        │
-                        ▼
-                npm run search:index
-                        │
-                        └─► Meilisearch index `articles` (1 doc = 1 article)
-                                ID : <texte_id>__<numero_normalisé>
+                                (lues par /recherche et /textes)
 ```
 
 ## Stack technique
@@ -88,7 +82,7 @@ PYTHONPATH=. python3 scripts/ingest_pdfs.py --skip-duplicates
 | Tests front | Vitest + Testing Library + jsdom (sur composants critiques) | `__tests__/` |
 | ORM relationnel | Drizzle (postgres-js driver) | `lib/db/schema.ts` |
 | Migrations | drizzle-kit | `drizzle/*.sql` (généré) |
-| Recherche full-text | Meilisearch 1.11 | index `articles` (script `index-meilisearch.ts`) |
+| Recherche full-text | Postgres (`tsvector` français) | `lib/search-service.ts` |
 | Backend chat | FastAPI + Anthropic Claude | `backend/src/` |
 | RAG vectoriel | ChromaDB + embeddings `multilingual-e5-base` | `backend/data/chroma/` |
 | Tests backend | pytest | `backend/tests/` |
@@ -104,9 +98,9 @@ PYTHONPATH=. python3 scripts/ingest_pdfs.py --skip-duplicates
 - ChromaDB et sentence-transformers exigent Python + ~1 Go RAM en steady state. Inadapté aux fonctions serverless Vercel (15 min max, RAM limitée, cold starts longs).
 - Le backend reste léger, scope unique (RAG + appel Claude). Pas de fuite des secrets Anthropic vers le navigateur.
 
-### Pourquoi `MEILI_INDEX = "articles"` plutôt que par texte ?
+### Pourquoi chercher par article plutôt que par texte ?
 
-Une recherche « préavis cadre » doit retomber sur l'article 82 du Code du travail, pas sur le texte global. On indexe le contenu de chaque article séparément avec un permalien `#article-N`. Le texte parent reste accessible via le clic sur la carte (qui mène à `/textes/<source>/<slug>#article-N`).
+Une recherche « préavis cadre » doit retomber sur l'article 82 du Code du travail, pas sur le texte global. Postgres cherche dans chaque article séparément, avec un permalien `#article-N`. Le texte parent reste accessible via le clic sur la carte (qui mène à `/textes/<source>/<slug>#article-N`).
 
 ### Pourquoi un embedding par article entier (Chroma) et plus de chunking ?
 
@@ -134,7 +128,7 @@ La colonne SQL `sources.code` peut contenir n'importe quel libellé court (« JO
 
 ### Pourquoi un mode dégradé partout ?
 
-Si Postgres tombe : `lib/veille-service.ts` retombe sur `OFFICIAL_VEILLE_FEED` curé en code, la page reste utile. Si Meilisearch tombe : `lib/search-service.ts` retombe sur le même mock. Si le backend Render tombe, Ama'IA affiche un message d'indisponibilité. Le site n'affiche jamais d'erreur 500 utilisateur, juste un bandeau « Index dégradé / Stats indisponibles ».
+Si Postgres tombe : `lib/veille-service.ts` retombe sur `OFFICIAL_VEILLE_FEED` curé en code, la page reste utile ; la recherche et `/textes` affichent un message d'indisponibilité, jamais de résultats de démonstration. Si le backend Render tombe, Ama'IA affiche un message d'indisponibilité. Le site n'affiche jamais d'erreur 500 utilisateur, juste un bandeau « Index dégradé / Stats indisponibles ».
 
 ## Flux clé : une question à Ama'IA
 
@@ -204,8 +198,6 @@ npm run db:seed-veille            # peuple `veille_items` depuis OFFICIAL_VEILLE
 npm run db:seed-text-versions     # DÉMO : loi fictive, ne jamais lancer en production
 npm run db:seed-domaines          # 8 catégories de référence
 
-# Meilisearch
-npm run search:index              # remplace l'index `articles` complet
 ```
 
 ```bash

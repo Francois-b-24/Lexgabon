@@ -1,9 +1,6 @@
 import type { MetadataRoute } from "next";
-import { eq } from "drizzle-orm";
-import { getDb } from "@/lib/db";
-import { sources, textes } from "@/lib/db/schema";
 import { getSiteUrl } from "@/lib/seo";
-import { sourceUrlSlugFromDbCode } from "@/lib/sources";
+import { listTextes } from "@/lib/textes-service";
 
 const LOCALES = ["fr", "en"] as const;
 
@@ -37,32 +34,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // Textes ingérés en base (jointure pour récupérer le code source → slug d'URL)
-  const db = getDb();
-  if (db) {
-    try {
-      const rows = await db
-        .select({
-          slug: textes.slug,
-          updatedAt: textes.updatedAt,
-          sourceCode: sources.code,
-        })
-        .from(textes)
-        .innerJoin(sources, eq(textes.sourceId, sources.id));
-      for (const row of rows) {
-        const sourceSlug = sourceUrlSlugFromDbCode(row.sourceCode);
-        if (!sourceSlug) continue;
-        for (const locale of LOCALES) {
-          entries.push({
-            url: `${base}/${locale}/textes/${sourceSlug}/${encodeURIComponent(row.slug)}`,
-            lastModified: row.updatedAt ?? now,
-            changeFrequency: "monthly",
-            priority: 0.8,
-          });
-        }
-      }
-    } catch (e) {
-      console.error("[sitemap] db read failed", e);
+  // Textes consultables en base
+  for (const texte of (await listTextes()) ?? []) {
+    for (const locale of LOCALES) {
+      entries.push({
+        url: `${base}/${locale}/textes/${texte.source}/${encodeURIComponent(texte.slug)}`,
+        lastModified: texte.updatedAt ?? now,
+        changeFrequency: "monthly",
+        priority: 0.8,
+      });
     }
   }
 

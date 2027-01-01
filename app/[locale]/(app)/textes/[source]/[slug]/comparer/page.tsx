@@ -20,11 +20,11 @@ export async function generateMetadata({
   params: Promise<RouteParams>;
 }): Promise<Metadata> {
   const { source, slug } = await params;
-  if (!isValidSourceUrlSlug(source)) return { title: "Comparer — LexGabon" };
+  if (!isValidSourceUrlSlug(source)) return { title: "Comparer" };
   const found = await findTexteBySourceAndSlug(source, slug);
-  if (!found) return { title: "Comparer — LexGabon" };
+  if (!found) return { title: "Comparer" };
   return {
-    title: `Comparer les versions — ${found.texte.titre} — LexGabon`,
+    title: `Comparer les versions — ${found.texte.titre}`,
     description: `Comparaison côte à côte des versions de ${found.texte.titre} sur LexGabon.`,
     robots: { index: false, follow: true },
   };

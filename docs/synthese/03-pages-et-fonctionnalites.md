@@ -8,7 +8,7 @@
 
 - **Objectif** : présenter LexGabon en une page, expliquer en 3 phrases ce que c'est, donner accès à l'app et à Ama'IA.
 - **Contenu** : hero (titre + sous-titre + CTA « Découvrir ALIN »), bandeau de statistiques (textes indexés, sources, accès), carte du Gabon stylisée, citation finale.
-- **Données affichées** : nombre d'articles (Meilisearch) et date de dernière publication (Postgres), via `lib/landing-stats.ts`. Affiche « — » si l'index est indisponible.
+- **Données affichées** : nombre d'articles et date de dernière publication (Postgres), via `lib/landing-stats.ts`. Affiche « — » si l'index est indisponible.
 - **Fichiers clés** :
   - `app/[locale]/(marketing)/page.tsx` — composition de la page.
   - `lib/landing-stats.ts` — chiffres affichés.
@@ -49,11 +49,11 @@
 
 ### `/recherche`
 
-- **Objectif** : recherche full-text (Meilisearch) avec filtres par domaine et par autorité.
+- **Objectif** : recherche full-text (Postgres) avec filtres par domaine et par autorité.
 - **Variantes** : on a une bascule sémantique (vectorielle) qui appelle directement Chroma via `/api/search?mode=semantic` — utile pour des questions formulées en langage naturel.
 - **Fichiers** :
   - `app/[locale]/(app)/recherche/page.tsx`.
-  - `app/api/search/route.ts` — route proxy qui parle à Meili (ou au backend pour le mode sémantique).
+  - `app/api/search/route.ts` — interroge Postgres (ou le backend pour le mode sémantique).
   - `lib/search-service.ts` — logique métier (filtres, format de résultat).
 
 ## Application — assistant Ama'IA
@@ -97,7 +97,7 @@
 |---|---|---|---|
 | `/api/chat` | POST | Rate-limit IP | Proxy vers FastAPI `/api/chat`. `maxDuration = 300` (timeout long). |
 | `/api/chat/health` | GET | — | Sonde de vie : appelle `{base}/health` côté backend, retourne une enveloppe JSON avec diagnostic. |
-| `/api/search` | GET | — | Recherche full-text Meili (ou sémantique via backend si `mode=semantic`). |
+| `/api/search` | GET | — | Recherche full-text Postgres (ou sémantique via backend si `mode=semantic`). |
 | `/api/articles` | GET | — | Récupère un article (par ID ou slug+numero). Utilisé par le popover Ama'IA. |
 | `/api/ingest/cron` | GET | Bearer `CRON_SECRET` | Cron Vercel quotidien (03:00 UTC). Appelle le scraper backend puis fallback sur `OFFICIAL_VEILLE_FEED`. |
 | `/api/webhooks/supabase` | POST | header `x-supabase-signature == SUPABASE_WEBHOOK_SECRET` (503 si non configuré) | Webhook Supabase (event auth). |

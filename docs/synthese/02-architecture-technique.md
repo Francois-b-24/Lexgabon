@@ -95,7 +95,7 @@ PDF
 **Pourquoi trois bases ?** Parce qu'elles répondent à trois questions différentes :
 
 - *"Donne-moi l'article 54 du Code du travail"* → Postgres (clé primaire).
-- *"Cherche le mot 'préavis' dans les textes"* → Meilisearch (full-text instantané, gère les fautes de frappe).
+- *"Cherche le mot 'préavis' dans les textes"* → Postgres aussi (recherche plein texte française, depuis le lot 2).
 - *"Réponds à une question juridique en t'appuyant sur les textes pertinents"* → Chroma (top-K embeddings cosine, puis passage au LLM).
 
 C'est exactement le pattern *poly-store* qu'on rencontre en data science : on choisit l'index selon la requête.
@@ -170,7 +170,7 @@ Le flux d'une question utilisateur, de bout en bout :
 
 ### Pourquoi 3 bases au lieu d'une seule (par exemple Postgres + pgvector partout) ?
 
-- Meilisearch surclasse pgvector / Postgres FTS sur le full-text typo-tolérant.
+- Depuis le lot 2, Postgres assure aussi la recherche plein texte : Meilisearch tolérait les fautes de frappe, mais ajoutait un service à synchroniser pour 3 000 articles.
 - ChromaDB est beaucoup plus simple à warmup et à monitorer que pgvector côté RAG.
 - Postgres reste la source de vérité « relationnelle » : si une base lâche, on peut **régénérer** Meili et Chroma à partir d'elle.
 

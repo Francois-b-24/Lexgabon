@@ -33,6 +33,7 @@ backend, la route est fermée (503) et le cron Next utilise son flux de secours.
 from __future__ import annotations
 
 import hmac
+import html as html_lib
 import logging
 import os
 import re
@@ -79,6 +80,15 @@ def _slugify(text: str, max_len: int = 80) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", s)
     s = s.strip("-")
     return s[:max_len] or "item"
+
+
+def _clean_title(label: str) -> str:
+    """Titre affichable : entités HTML décodées (« l&#039;État » → « l'État »).
+
+    Le slug reste calculé sur le libellé brut : c'est la clé d'upsert, la changer
+    créerait des doublons des entrées déjà enregistrées.
+    """
+    return re.sub(r"\s+", " ", html_lib.unescape(label)).strip()[:200]
 
 
 def _portal_host(url: str) -> str:
@@ -130,7 +140,7 @@ def _scrape_ohada(client: httpx.Client) -> tuple[list[VeilleScrapeItem], list[di
                     slug=f"ohada-{slug}",
                     source="ohada",
                     type="acte uniforme",
-                    titre=label[:200],
+                    titre=_clean_title(label),
                     resume=None,
                     url=url,
                     portal="ohada.org",
@@ -184,7 +194,7 @@ def _scrape_jo_gabon(client: httpx.Client) -> tuple[list[VeilleScrapeItem], list
                     slug=f"jo-ga-{slug}",
                     source="jo-ga",
                     type=None,
-                    titre=label[:200],
+                    titre=_clean_title(label),
                     resume=None,
                     url=url,
                     portal="journal-officiel.ga",

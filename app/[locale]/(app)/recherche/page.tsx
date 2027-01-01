@@ -14,9 +14,9 @@ import { FilterFormClient } from "@/components/recherche/filter-form-client";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Recherche — LexGabon",
+  title: "Recherche",
   description:
-    "Recherche full-text et sémantique dans le corpus juridique gabonais : JO, OHADA, CEMAC, COBAC.",
+    "Recherche article par article dans les codes gabonais et communautaires indexés par LexGabon.",
 };
 
 type RouteParams = { locale: string };
@@ -147,7 +147,13 @@ export default async function RechercheSSRPage({
 
       {response.degraded ? (
         <p className="rounded-md border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100/85">
-          {t("degradedNotice")}
+          {filters.mode === "semantic" && response.facets ? t("semanticUnavailable") : t("degradedNotice")}
+        </p>
+      ) : null}
+
+      {response.relaxed ? (
+        <p className="rounded-md border border-lg-gold/30 bg-lg-gold/[0.08] px-3 py-2 text-[12px] text-lg-gold-light">
+          {t("relaxedNotice")}
         </p>
       ) : null}
 
@@ -159,7 +165,7 @@ export default async function RechercheSSRPage({
 
       {!hasResults ? (
         <p className="py-8 text-center text-[13px] text-white/45">
-          {response.semanticQueryTooShort ? "" : t("noResults")}
+          {response.semanticQueryTooShort || response.degraded ? "" : t("noResults")}
         </p>
       ) : (
         <ul className="space-y-3">
@@ -204,7 +210,7 @@ export default async function RechercheSSRPage({
               </div>
             );
             return (
-              <li key={`${hit.slug}-${hit.articleNumero ?? idx}`}>
+              <li key={`${hit.slug}-${hit.articleNumero ?? ""}-${idx}`}>
                 {href ? (
                   <Link href={href} className="block">
                     {card}

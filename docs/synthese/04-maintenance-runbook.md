@@ -63,14 +63,13 @@ Le script :
 
 Tu dois voir une ligne par PDF avec un nombre de chunks. Pour le Code du travail : ~417 chunks attendus. Pour un texte plus court, c'est normal d'avoir 30-100.
 
-### Étape 4 — Ingérer dans Postgres + Meilisearch
+### Étape 4 — Ingérer dans Postgres
 
-L'ingestion Python ne touche **que Chroma**. Les deux autres bases sont peuplées par des scripts TypeScript depuis la racine :
+L'ingestion Python ne touche **que Chroma**. Postgres est peuplé par un script TypeScript depuis la racine :
 
 ```bash
 # Depuis la racine (front)
 npm run db:ingest-articles    # lit le PDF chunké, écrit dans la table `articles` de Postgres
-npm run search:index          # relit Postgres, indexe dans Meilisearch
 ```
 
 **Sanity check rapide** :
@@ -101,7 +100,6 @@ Deux chemins selon où ChromaDB tourne :
 3. Côté Vercel → variable d'env DATABASE_URL → Postgres prod. Lance depuis ta machine (ou un job ponctuel) :
    ```bash
    DATABASE_URL=<prod> npm run db:ingest-articles
-   DATABASE_URL=<prod> MEILISEARCH_HOST=<prod> npm run search:index
    ```
 
 **Chemin B — On part de zéro sur une nouvelle instance Render.** Refais l'étape 3 sur l'instance après avoir mis tous les PDFs sur R2.
@@ -139,15 +137,9 @@ La route renvoie un JSON résumé : `{ source: "scrape" | "fallback", items: N, 
 
 **Ajouter un nouveau portail à la veille** : éditer `backend/src/routes/veille_scrape.py`, créer un nouvel *adapter* (modèle des adapteurs OHADA et JO Gabon). Tester en local avant de pousser.
 
-## 3) Re-déclencher l'indexation Meilisearch après changement
+## 3) Recherche après une modification
 
-À chaque fois que tu modifies la table `articles` (ingestion d'un nouveau texte, mise à jour de métadonnées) :
-
-```bash
-npm run search:index
-```
-
-L'index `articles` est rebuilt depuis Postgres. Coût : quelques secondes, sans risque.
+Rien à relancer : `/recherche` lit directement la table `articles`. Meilisearch n'est plus utilisé par le site.
 
 ## 4) Mettre à jour les domaines juridiques
 
@@ -243,7 +235,7 @@ Annuellement (et en cas de fuite) :
 
 1. Postgres : `SELECT * FROM articles WHERE numero='12' AND texte_id IN (SELECT id FROM textes WHERE slug='…')` → existe-t-il ?
 2. Si non : ré-ingérer le texte (étape 1 ci-dessus).
-3. Si oui : `npm run search:index` pour réindexer Meilisearch.
+3. Si oui : tester `/api/search?q=article 12` et lire les journaux Vercel (`[search-service]`).
 
 ### « Le scraper veille est cassé »
 

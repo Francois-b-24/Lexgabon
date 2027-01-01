@@ -2,6 +2,13 @@
 
 Toutes les modifications notables de LexGabon. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [Lot 2 — remise en service — janvier 2027]
+
+- **Recherche** : Postgres remplace Meilisearch ; insensible aux accents, numéro d'article reconnu, extrait centré sur le mot, élargissement si aucun article ne contient tous les mots. Plus aucun résultat de démonstration.
+- **Textes** : la page liste les codes réellement consultables et entre dans le menu ; le texte fictif disparaît de la liste et du sitemap.
+- **Veille** : entités HTML décodées à l'affichage et dans le scraper.
+- **Divers** : titres d'onglet doublés corrigés ; référence et date fictives du Code des douanes masquées.
+
 ## [Lot 1 — remise en ordre — janvier 2027]
 
 - **Sécurité** : Next.js 14.2 → 15.5.31 (failles critiques) ; questions et historique du chatbot plafonnés ; webhook Supabase et scraper fermés sans secret ; erreurs internes non divulguées.

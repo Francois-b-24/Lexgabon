@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Veille — LexGabon",
+  title: "Veille",
   description:
     "Flux dynamique des publications officielles suivies par LexGabon : Journal officiel du Gabon, OHADA, CEMAC, COBAC, CIMA.",
 };

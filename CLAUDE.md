@@ -54,7 +54,7 @@ npm run db:ingest-articles     # reads chunked corpus → upserts the `articles`
 npm run db:seed-domaines       # populates the reference `domaines` rows
 npm run db:seed-veille         # seed the veille table from OFFICIAL_VEILLE_FEED
 npm run db:seed-text-versions  # DEMO ONLY: inserts a fictitious law — never run against production
-npm run search:index           # rebuilds the Meilisearch `articles` index from Postgres
+npm run search:index           # legacy: Meilisearch index, no longer read by the site
 ```
 
 These rely on `DATABASE_URL` / `MEILISEARCH_*` env vars being set. They are idempotent. Python scripts are catalogued in `backend/scripts/README.md`.
@@ -111,9 +111,11 @@ For PDFs, declare metadata in `backend/corpus/pdfs/manifest.yaml` (`titre`, `cod
 
 - Drizzle schema in `lib/db/schema.ts` (Postgres + pgvector for the `chunks` table). `drizzle.config.ts` reads `DATABASE_URL`.
 - Supabase used only for auth (magic link) + webhooks. Browser side: `lib/supabase/client.ts`. There is no server-side client: no route is protected yet.
-- Meilisearch backs `/api/search` and the `/recherche` page for full-text. The index is named **`articles`** and is **1 document per article** (not per text). Document IDs follow the shape `<texteId>__<numero>` with `__` as separator (Meili rejects `:`, spaces in numbers become `-`). Rebuild from Postgres with `npm run search:index`. The live article count is exposed via `getIndexedArticlesCount()` in `lib/search-service.ts` and displayed on the landing and search pages.
+- `/api/search` and `/recherche` use **Postgres French full-text search**, one result per article (`lib/search-service.ts`, pure helpers in `lib/search-text.ts`). Accents are folded identically in SQL and JS via `FOLD_FROM`/`FOLD_TO`. The `tsvector` is computed on the fly (~0.8 s for 3 000 articles, no index yet). No article with all words → retry with any word (`relaxed`). Semantic backend silent for 12 s → full-text results with `degraded: true`. Never serve demo results. `getIndexedArticlesCount()` counts `articles` rows.
+- `/textes` and the sitemap come from `listTextes()` (texts with at least one article). `officialMetadata()` hides the placeholder reference/date written at ingestion when the manifest has none.
+- Meilisearch is no longer read by the site; `scripts/index-meilisearch.ts` and the docker service are leftovers pending removal.
 - Filter checkboxes on `/recherche` auto-submit on change via `components/recherche/filter-form-client.tsx` (a `"use client"` component that holds its own `<form>` with a `formRef.current?.requestSubmit()` on each checkbox `onChange`).
-- The chatbot does **not** read from Meilisearch — it queries Chroma directly via the backend.
+- The chatbot does **not** use this search — it queries Chroma directly via the backend.
 
 ## Frontend gotchas (subtle, will bite you)
 
@@ -128,7 +130,7 @@ For PDFs, declare metadata in `backend/corpus/pdfs/manifest.yaml` (`titre`, `cod
 - Backend on **Render** — set `WARM_RAG_ON_STARTUP=true` on instances ≥ ~1 GB RAM (otherwise the embedding model load races the `/health` check). Mount a persistent volume for `CHROMA_PATH`. Re-ingest the corpus on first deploy: `PYTHONPATH=. python3 scripts/ingest_pdfs.py --skip-duplicates` from the running instance.
 - **Health endpoints** — FastAPI exposes `GET /health` (`backend/src/app.py:62`, returns `{status: ok}` lazily without warming Chroma). The Next proxy `app/api/chat/health/route.ts` is the user-facing entry: it returns a JSON envelope with diagnostic hints when the backend is unreachable, timed out (~4 min 40), or replied non-200. Useful for Vercel + Render smoke tests.
 - **Daily cron** — `vercel.json` triggers `GET /api/ingest/cron` every day at 03:00 UTC. Authenticated via `CRON_SECRET` (Bearer header), which must be set to the same value on Vercel **and** Render: the backend route answers 503 when it is missing. The Next route calls the backend scraper `POST /api/veille/scrape` (also `CRON_SECRET`-gated) and **falls back** to the static `OFFICIAL_VEILLE_FEED` if the backend is unreachable. The response envelope carries `source: "scrape" | "fallback"` — useful to confirm which path ran.
-- **Dynamic corpus status** — backend exposes `GET /api/corpus/status` (total chunks, distinct articles, sources, last_updated). Not consumed by the front today: landing figures come from `lib/landing-stats.ts` (Postgres + Meilisearch).
+- **Dynamic corpus status** — backend exposes `GET /api/corpus/status` (total chunks, distinct articles, sources, last_updated). Not consumed by the front today: landing figures come from `lib/landing-stats.ts` (Postgres).
 - Operational docs live in `docs/`:
   - Step-by-step deployment / debugging / runbook: `docs/synthese/04-maintenance-runbook.md` (start here when reviving the project).
   - Big-picture architecture and rationale: `docs/synthese/02-architecture-technique.md`.
