@@ -7,7 +7,7 @@ entrée, calcule Recall@5, Recall@10, MRR, NDCG@10, top-1 hit rate.
 Sorties :
   backend/evals/last_run.md   — rapport lisible (écrase à chaque run)
   backend/evals/last_run.json — métriques JSON (pratique pour scripting)
-  backend/evals/history.md    — append-only, une section par run
+  backend/evals/history.md    — une ligne par run dans le tableau « Mesures »
 
 Usage :
   cd backend
@@ -305,6 +305,58 @@ def _render_md(
     return "\n".join(lines)
 
 
+def _history_row(results: list[dict], label: str, no_threshold: bool = False) -> str:
+    """Résume un run en une ligne du tableau « Mesures » de history.md.
+
+    Mêmes calculs que la ligne GLOBAL de last_run.md, pour rester comparable aux
+    lignes existantes : recall moyenné par domaine, autres scores par question.
+    """
+    in_domain = [r for r in results if r["type"] == "in_domain"]
+    cross = [r for r in results if r["type"] == "cross"]
+
+    def mean(vals: list[float]) -> str:
+        return f"{sum(vals) / len(vals):.2f}" if vals else "—"
+
+    def recall(k: int) -> str:
+        by_domain: dict[str, list[float]] = defaultdict(list)
+        for r in in_domain:
+            if k in r["recalls"]:  # absent si --k ne le demande pas
+                by_domain[r["domaine"]].append(r["recalls"][k])
+        return mean([sum(v) / len(v) for v in by_domain.values()])
+
+    name = " ".join(label.split()).replace("|", "/")
+    if no_threshold:
+        name += " (sans seuil)"
+    cells = [
+        name,
+        datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        str(len(in_domain)),
+        recall(5),
+        recall(10),
+        mean([r["mrr"] for r in in_domain]),
+        mean([r["ndcg10"] for r in in_domain]),
+        mean([float(r["top1"]) for r in in_domain]),
+        f"{sum(1 for r in cross if r['empty'])}/{len(cross)}" if cross else "—",
+        f"{sum(1 for r in in_domain if r.get('blocked'))}/{len(in_domain)}" if in_domain else "—",
+    ]
+    return "| " + " | ".join(cells) + " |"
+
+
+def _insert_history_row(history: str, row: str) -> str:
+    """Ajoute `row` à la fin du tableau « Mesures », sans toucher aux notes."""
+    lines = history.splitlines()
+    try:
+        i = lines.index("## Mesures") + 1
+        while not lines[i].startswith("|"):
+            i += 1
+    except (ValueError, IndexError):
+        raise ValueError("history.md : tableau « ## Mesures » introuvable, ligne non ajoutée") from None
+    while i < len(lines) and lines[i].startswith("|"):
+        i += 1
+    lines.insert(i, row)
+    return "\n".join(lines) + "\n"
+
+
 def _build_json(results: list[dict], ks: list[int]) -> dict:
     in_domain = [r for r in results if r["type"] == "in_domain"]
     cross = [r for r in results if r["type"] == "cross"]
@@ -368,7 +420,7 @@ def main() -> None:
         action="store_true",
         help="Ignore rag_min_score (mesure le recall brut du ranking).",
     )
-    ap.add_argument("--label", default="Baseline", help="Titre de la section dans history.md.")
+    ap.add_argument("--label", default="Baseline", help="Nom de la mesure dans history.md.")
     ap.add_argument(
         "--no-gate",
         dest="gate",
@@ -525,10 +577,12 @@ def main() -> None:
         json.dumps(json_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
 
-    # Append dans history.md
+    # Une ligne dans history.md ; le détail reste dans last_run.md
     history_path = evals_dir / "history.md"
-    with history_path.open("a", encoding="utf-8") as f:
-        f.write("\n" + md_content + "\n")
+    row = _history_row(results, args.label, args.no_threshold)
+    history_path.write_text(
+        _insert_history_row(history_path.read_text(encoding="utf-8"), row), encoding="utf-8"
+    )
 
     print("\n  → evals/last_run.md + evals/last_run.json écrits")
     print("  → evals/history.md mis à jour")
