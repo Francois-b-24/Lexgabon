@@ -2,6 +2,14 @@
 
 Toutes les modifications notables de LexGabon. Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/).
 
+## [Lot 1 — remise en ordre — janvier 2027]
+
+- **Sécurité** : Next.js 14.2 → 15.5.31 (failles critiques) ; questions et historique du chatbot plafonnés ; webhook Supabase et scraper fermés sans secret ; erreurs internes non divulguées.
+- **À faire au déploiement** : définir `CRON_SECRET` sur Render avec la même valeur que sur Vercel.
+- **Tests** : test de fusion réaligné sur le comportement réel (score max), garde-fous de sécurité, invariant 417 / 415 du Code du travail.
+- **CI** : lint, types, tests, build, backend et audit npm à chaque pull request.
+- **Nettoyage** : 4 fichiers et 2 paquets inutilisés retirés ; dépendances Python déclarées une seule fois ; catalogue des scripts.
+
 ## [Phase 1 + 2 + dettes — mai 2026]
 
 ### Phase 1 — Quick wins juristes

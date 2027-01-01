@@ -7,7 +7,7 @@ Alimente la collection Chroma principale **`droit_gabonais`**. Chunking **articl
 - Déposer des fichiers **`.pdf`** (texte sélectionnable ; pas d'OCR dans le pipeline).
 - Déclarer leurs métadonnées dans `pdfs/manifest.yaml` (titre, code, autorité, date, reference, `duplicate_of`).
 - Hash SHA256 par fichier : déduplication automatique même si vous renommez le fichier.
-- Par défaut, les PDF ne sont **pas versionnés** (`pdfs/.gitignore`) — retirez la règle ou utilisez Git LFS si vous voulez les committer.
+- Les PDF sont **versionnés** (marqués binaires dans `.gitattributes`) et embarqués dans l'image Docker.
 
 ## Sources web (`sources.yaml`)
 

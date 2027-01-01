@@ -5,7 +5,6 @@ indépendant du modèle et des ressources réseau/CPU.
 """
 from __future__ import annotations
 
-import pytest
 
 from src.rag import reranker
 

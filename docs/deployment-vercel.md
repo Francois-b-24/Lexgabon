@@ -60,7 +60,7 @@ git push -u origin main
    - **Backend FastAPI** : `ANTHROPIC_API_KEY`, `FRONTEND_ORIGINS`, `CHROMA_PATH`, `REDIS_URL` (voir `backend/README.md` et `docker-compose.yml`).
    - `DATABASE_URL` : si base Postgres utilisée (textes, retrieval).
    - `MEILISEARCH_HOST`, `MEILISEARCH_API_KEY` : si index « textes » utilisé.
-   - `CRON_SECRET` : secret pour `POST /api/ingest/cron` (`Authorization: Bearer <CRON_SECRET>`).
+   - `CRON_SECRET` : secret pour `GET /api/ingest/cron` ; à définir aussi sur le backend Render, même valeur (`Authorization: Bearer <CRON_SECRET>`).
    - `SUPABASE_WEBHOOK_SECRET` : si vous appelez `/api/webhooks/supabase` (voir [supabase-production.md](./supabase-production.md)).
 
 2. **Build** : `npm run build` et `npm run lint` doivent passer en CI ou localement avant déploiement.
@@ -80,7 +80,7 @@ git push -u origin main
 3. **Vercel — nouveau projet** : [vercel.com](https://vercel.com) → *Add New…* → *Project* → importer le dépôt GitHub. Framework **Next.js**, racine `.`, build `npm run build`.
 4. **Variables d’environnement Vercel** (Production, et Preview si besoin) : au minimum `NEXT_PUBLIC_SITE_URL` (URL du site, sans `/` final), `LEGAL_AGENT_API_BASE_URL` = URL du backend à l’étape 2 (sans `/` final). Renseigner Supabase / DB / Meilisearch / `CRON_SECRET` selon les fonctionnalités que vous activez (voir checklist ci-dessus et [`.env.example`](../.env.example)).
 5. **Déployer** : lancer un déploiement ; corriger les erreurs de build éventuelles dans les logs Vercel.
-6. **Post-déploiement** : ouvrir `https://VOTRE_URL/fr` et `/en` ; tester `GET /api/chat/health` ; une question courte sur `/fr/chatbot` ; upload PDF optionnel si le backend est joignable depuis Vercel (limite de taille côté serverless — gros fichiers plutôt en self-host direct sur le backend).
+6. **Post-déploiement** : ouvrir `https://VOTRE_URL/fr` et `/en` ; tester `GET /api/chat/health` ; une question courte sur `/fr/chatbot`.
 7. **Domaine personnalisé** : Vercel → *Settings* → *Domains* ; mettre à jour `NEXT_PUBLIC_SITE_URL`, les redirections Supabase et `FRONTEND_ORIGINS` sur le backend pour inclure le nouveau domaine.
 8. **Cron** : si `CRON_SECRET` est défini sur Vercel, le job décrit dans `vercel.json` pourra appeler `/api/ingest/cron` ; sinon le cron recevra 401 (comportement attendu tant que le secret n’est pas configuré).
 

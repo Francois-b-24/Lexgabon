@@ -27,23 +27,22 @@ Retourne un JSON d'items prêts à upserter dans la table `veille_items` côté 
 }
 
 Sécurité : la route exige un Bearer token (le même CRON_SECRET que côté Next)
-pour empêcher des déclenchements anonymes.
+pour empêcher des déclenchements anonymes. Sans CRON_SECRET configuré côté
+backend, la route est fermée (503) et le cron Next utilise son flux de secours.
 """
 from __future__ import annotations
 
+import hmac
 import logging
+import os
 import re
-from datetime import datetime
 from typing import Any
 from urllib.parse import urljoin, urlparse
 
 import httpx
-import trafilatura
 from fastapi import APIRouter, Header, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-
-from src.config import get_settings
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -227,24 +226,18 @@ def _scrape_generic_stub(
 # --- Endpoint --------------------------------------------------------------
 
 
-def _authorize(authorization: str | None) -> bool:
-    """Vérifie le Bearer token : on réutilise CRON_SECRET (variable côté Next),
-    transmis dans l'en-tête Authorization."""
-    secret = (get_settings().anthropic_api_key or "") + ""  # placeholder
-    expected = (
-        # On ne stocke pas CRON_SECRET dans le settings backend par défaut, donc
-        # on lit directement la variable d'env.
-        __import__("os").environ.get("CRON_SECRET") or ""
-    )
-    if not expected:
-        # Mode permissif si pas de secret configuré (dev) : on accepte.
-        return True
-    return authorization == f"Bearer {expected}"
+def _authorize(authorization: str | None, secret: str) -> bool:
+    """Compare le Bearer token à CRON_SECRET, en temps constant."""
+    return hmac.compare_digest((authorization or "").encode(), f"Bearer {secret}".encode())
 
 
 @router.post("/api/veille/scrape")
 def veille_scrape(request: Request, authorization: str | None = Header(default=None)):
-    if not _authorize(authorization):
+    secret = os.environ.get("CRON_SECRET", "").strip()
+    if not secret:
+        logger.error("CRON_SECRET absent : /api/veille/scrape est désactivée")
+        return JSONResponse({"detail": "CRON_SECRET non configuré"}, status_code=503)
+    if not _authorize(authorization, secret):
         return JSONResponse({"detail": "unauthorized"}, status_code=401)
 
     all_items: list[VeilleScrapeItem] = []

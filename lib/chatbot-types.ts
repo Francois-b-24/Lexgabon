@@ -70,3 +70,6 @@ export type RetrievalDecision = {
   indexed_domains?: string[];
   n_passages?: number;
 };
+
+/** Longueur maximale d'une question. Aligné sur `MAX_QUESTION_CHARS` (backend/src/agent/schemas.py). */
+export const MAX_QUESTION_CHARS = 4_000;

@@ -44,7 +44,6 @@ class MemorySessionStore(SessionStore):
         self._data: dict[str, tuple[list[dict[str, Any]], float]] = {}
 
     def get_history(self, session_id: str) -> list[dict[str, Any]] | None:
-        s = get_settings()
         entry = self._data.get(session_id)
         if not entry:
             return None
@@ -79,7 +78,6 @@ class RedisSessionStore(SessionStore):
         return f"{self._prefix}{session_id}"
 
     def get_history(self, session_id: str) -> list[dict[str, Any]] | None:
-        s = get_settings()
         raw = self._r.get(self._key(session_id))
         if not raw:
             return None

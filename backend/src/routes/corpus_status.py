@@ -201,9 +201,9 @@ def corpus_status():
             sources=sources,
             last_updated=last_updated,
         )
-    except Exception as e:
+    except Exception:
         logger.exception("corpus_status failed")
         return JSONResponse(
-            {"detail": str(e), "total_chunks": 0, "articles_distincts": 0, "sources": [], "last_updated": None},
+            {"detail": "corpus_status_unavailable", "total_chunks": 0, "articles_distincts": 0, "sources": [], "last_updated": None},
             status_code=200,
         )

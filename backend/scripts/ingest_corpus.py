@@ -30,7 +30,7 @@ def main() -> None:
     p.add_argument(
         "--verify",
         action="store_true",
-        help="Après ingestion, exécuter scripts/verify_chroma_index.py (compte + requête test)",
+        help="Après ingestion, exécuter scripts/verify_corpus.py (compte + requête test)",
     )
     p.add_argument("--python", default=sys.executable, help="Interpréteur Python")
     args = p.parse_args()

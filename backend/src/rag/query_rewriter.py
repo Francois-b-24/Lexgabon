@@ -46,7 +46,7 @@ def _rewrite_cached(key: str, question: str) -> tuple[str, ...]:
             messages=[{"role": "user", "content": f"{_REWRITE_PROMPT}\n\nQuestion : {question}"}],
         )
         raw = msg.content[0].text if msg.content else ""
-        lines = [l.strip() for l in raw.strip().splitlines() if l.strip()][:2]
+        lines = [line.strip() for line in raw.strip().splitlines() if line.strip()][:2]
         return tuple(lines)
     except Exception as e:
         logger.warning("query_rewriter failed (%s) — bypassing", e)

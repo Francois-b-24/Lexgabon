@@ -11,7 +11,7 @@ Plateforme open-access de droit gabonais. Trois services qui parlent entre eux, 
               │ HTTPS
               ▼
 ┌─────────────────────────────────────────────────────────────┐
-│  Vercel — Next.js 14 (App Router, RSC + Server Actions)     │
+│  Vercel — Next.js 15 (App Router, RSC + Server Actions)     │
 │  - Pages SSR : /, /chatbot, /recherche, /textes/[s]/[slug], │
 │    /textes/[s]/[slug]/comparer, /veille, /methodologie, …   │
 │  - Routes proxy : /api/chat, /api/search, /api/articles,    │
@@ -83,16 +83,16 @@ PYTHONPATH=. python3 scripts/ingest_pdfs.py --skip-duplicates
 
 | Couche | Technologie | Source de vérité |
 |---|---|---|
-| Frontend | Next.js 14 (App Router), TypeScript strict, Tailwind | `app/`, `components/`, `lib/` |
+| Frontend | Next.js 15 (App Router), TypeScript strict, Tailwind | `app/`, `components/`, `lib/` |
 | Internationalisation | `next-intl` (FR défaut + EN) | `i18n/routing.ts`, `messages/{fr,en}.json` |
 | Tests front | Vitest + Testing Library + jsdom (sur composants critiques) | `__tests__/` |
 | ORM relationnel | Drizzle (postgres-js driver) | `lib/db/schema.ts` |
 | Migrations | drizzle-kit | `drizzle/*.sql` (généré) |
 | Recherche full-text | Meilisearch 1.11 | index `articles` (script `index-meilisearch.ts`) |
 | Backend chat | FastAPI + Anthropic Claude | `backend/src/` |
-| RAG vectoriel | ChromaDB + embeddings `multilingual-e5-small` | `backend/data/chroma/` |
+| RAG vectoriel | ChromaDB + embeddings `multilingual-e5-base` | `backend/data/chroma/` |
 | Tests backend | pytest | `backend/tests/` |
-| Auth (futur) | Supabase magic link | `lib/supabase/{client,server}.ts` |
+| Auth (futur) | Supabase magic link | `lib/supabase/client.ts` |
 | Hébergement front | Vercel | — |
 | Hébergement backend | Render (disque persistant pour Chroma) | — |
 | Cron quotidien | Vercel Cron (`vercel.json` 03:00 UTC) | `app/api/ingest/cron/route.ts` |
@@ -110,7 +110,7 @@ Une recherche « préavis cadre » doit retomber sur l'article 82 du Code du tra
 
 ### Pourquoi un embedding par article entier (Chroma) et plus de chunking ?
 
-T2.1. Pour un texte juridique, l'unité de sens est l'article. Subdiviser un article en sous-chunks dilue la précision sémantique : le retriever ramène des fragments sans structure, le LLM reçoit du contexte morcelé. Avec un embedding par article : citation atomique, fenêtre LLM plus claire, ID Chroma stable. Compromis : E5-small a une fenêtre de ~512 tokens, donc seuls les ~1500 premiers caractères d'un article long sont effectivement embeddés — mais Chroma stocke et retourne le document entier.
+T2.1. Pour un texte juridique, l'unité de sens est l'article. Subdiviser un article en sous-chunks dilue la précision sémantique : le retriever ramène des fragments sans structure, le LLM reçoit du contexte morcelé. Avec un embedding par article : citation atomique, fenêtre LLM plus claire, ID Chroma stable. Compromis : E5 a une fenêtre de ~512 tokens, donc seuls les ~1500 premiers caractères d'un article long sont effectivement embeddés — mais Chroma stocke et retourne le document entier.
 
 ### Pourquoi du SSR partout côté front ?
 
@@ -134,7 +134,7 @@ La colonne SQL `sources.code` peut contenir n'importe quel libellé court (« JO
 
 ### Pourquoi un mode dégradé partout ?
 
-Si Postgres tombe : `lib/veille-service.ts` retombe sur `OFFICIAL_VEILLE_FEED` curé en code, la page reste utile. Si Meilisearch tombe : `lib/search-service.ts` retombe sur le même mock. Si le backend Render tombe : `lib/corpus-status.ts` retombe sur `lib/methodologie-data.ts`. Le site n'affiche jamais d'erreur 500 utilisateur, juste un bandeau « Index dégradé / Stats indisponibles ».
+Si Postgres tombe : `lib/veille-service.ts` retombe sur `OFFICIAL_VEILLE_FEED` curé en code, la page reste utile. Si Meilisearch tombe : `lib/search-service.ts` retombe sur le même mock. Si le backend Render tombe, Ama'IA affiche un message d'indisponibilité. Le site n'affiche jamais d'erreur 500 utilisateur, juste un bandeau « Index dégradé / Stats indisponibles ».
 
 ## Flux clé : une question à Ama'IA
 
@@ -192,6 +192,7 @@ Si Postgres tombe : `lib/veille-service.ts` retombe sur `OFFICIAL_VEILLE_FEED` c
 # Développement
 npm run dev                       # Next.js localhost:3000
 npm run lint
+npm run typecheck
 npm run build
 npm run test                      # Vitest
 
@@ -200,7 +201,7 @@ npm run db:generate               # nouvelle migration SQL depuis schema.ts
 npm run db:push                   # applique le schéma à DATABASE_URL
 npm run db:ingest-articles        # JSONL backend → table `articles`
 npm run db:seed-veille            # peuple `veille_items` depuis OFFICIAL_VEILLE_FEED
-npm run db:seed-text-versions     # texte démo « Loi de finances » + 2 versions
+npm run db:seed-text-versions     # DÉMO : loi fictive, ne jamais lancer en production
 npm run db:seed-domaines          # 8 catégories de référence
 
 # Meilisearch

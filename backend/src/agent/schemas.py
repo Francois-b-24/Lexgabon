@@ -1,7 +1,13 @@
 """Modèles Pydantic API."""
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+# Plafonds d'entrée : chaque caractère accepté est facturé par l'API Anthropic.
+# MAX_QUESTION_CHARS est repris côté front (lib/chatbot-types.ts) : garder aligné.
+MAX_QUESTION_CHARS = 4_000
+MAX_HISTORY_MESSAGES = 30
+MAX_HISTORY_CHARS = 60_000
 
 
 class HistoryItem(BaseModel):
@@ -13,11 +19,30 @@ UserProfile = Literal["non_juriste", "professionnel", "etudiant"]
 
 
 class ChatRequest(BaseModel):
-    question: str = Field(..., min_length=3)
+    question: str = Field(..., min_length=3, max_length=MAX_QUESTION_CHARS)
     history: list[HistoryItem] = Field(default_factory=list)
-    session_id: str | None = None
-    domaine: str | None = None
+    session_id: str | None = Field(default=None, max_length=128)
+    domaine: str | None = Field(default=None, max_length=64)
     profile: UserProfile | None = None
+
+    @field_validator("history")
+    @classmethod
+    def _keep_recent_history(cls, history: list[HistoryItem]) -> list[HistoryItem]:
+        """Garde les messages les plus récents qui tiennent dans les plafonds.
+
+        On tronque au lieu de rejeter : le front renvoie toute la conversation,
+        une erreur 422 bloquerait donc les longs échanges légitimes.
+        """
+        kept: list[HistoryItem] = []
+        remaining = MAX_HISTORY_CHARS
+        for item in reversed(history[-MAX_HISTORY_MESSAGES:]):
+            if len(item.content) > remaining:
+                if not kept:
+                    kept.append(item.model_copy(update={"content": item.content[:remaining]}))
+                break
+            kept.append(item)
+            remaining -= len(item.content)
+        return kept[::-1]
 
 
 class SourceItem(BaseModel):

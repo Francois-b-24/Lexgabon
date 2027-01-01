@@ -17,8 +17,22 @@ Ouvrir [http://localhost:3000](http://localhost:3000) : la locale par défaut es
 
 ```bash
 npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
+
+Backend, depuis `backend/` : `ruff check . && python3 -m pytest`. La CI GitHub relance l'ensemble à chaque pull request.
+
+## Organisation
+
+| Dossier | Contenu |
+|---|---|
+| `app/`, `components/`, `hooks/`, `lib/` | Site Next.js |
+| `messages/`, `i18n/` | Traductions FR / EN |
+| `drizzle/`, `scripts/` | Migrations et scripts Postgres / Meilisearch |
+| `backend/` | Ama'IA (FastAPI), corpus, [scripts d'ingestion](backend/scripts/README.md), évaluations |
+| `docs/` | [Synthèses](docs/synthese/README.md), déploiement, [cadrage en cours](docs/cadrage/refonte-lexgabon.md) |
 
 ## Déploiement et variables
 

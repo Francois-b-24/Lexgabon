@@ -9,6 +9,15 @@ export const maxDuration = 300;
 /** Limite côté Next par IP (complète le rate limit du backend FastAPI). */
 const CHAT_MAX_PER_MINUTE = 20;
 
+/**
+ * Taille maximale du corps relayé. Large : les plafonds fins (question, historique)
+ * sont appliqués par le backend, cf. `backend/src/agent/schemas.py`.
+ */
+const MAX_BODY_CHARS = 1_000_000;
+
+const SERVICE_UNAVAILABLE =
+  "Le service Ama'IA est temporairement indisponible. Réessayez dans quelques instants.";
+
 function backendBase(): string | null {
   const b = process.env.LEGAL_AGENT_API_BASE_URL?.trim();
   return b || null;
@@ -30,6 +39,9 @@ export async function POST(req: Request) {
   }
 
   const body = await req.text();
+  if (body.length > MAX_BODY_CHARS) {
+    return NextResponse.json({ detail: "payload_too_large" }, { status: 413 });
+  }
   const url = `${base.replace(/\/$/, "")}/api/chat`;
 
   let res: Response;
@@ -43,8 +55,8 @@ export async function POST(req: Request) {
       body,
     });
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "network_error";
-    return NextResponse.json({ detail: msg }, { status: 502 });
+    console.error("[api/chat] backend injoignable", e);
+    return NextResponse.json({ detail: SERVICE_UNAVAILABLE }, { status: 502 });
   }
 
   const text = await res.text();
@@ -67,7 +79,7 @@ export async function POST(req: Request) {
     {
       detail:
         status === 502 || status === 503 || status === 504
-          ? "Le service Ama'IA est temporairement indisponible. Réessayez dans quelques instants."
+          ? SERVICE_UNAVAILABLE
           : `Réponse inattendue du service (status ${res.status}).`,
       upstream_status: res.status,
       upstream_snippet: snippet || null,

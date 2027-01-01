@@ -23,7 +23,6 @@ import hashlib
 import logging
 import sys
 import time
-from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -201,7 +200,7 @@ def _ndcg_at_k(expected: set[str], got: list[str], k: int) -> float:
 
 def run_eval(col: Any, ef: Any, gold_path: Path, ks: list[int]) -> dict:
     """Lance l'éval retrieval sur une collection donnée. Retourne les métriques globales."""
-    from src.rag.embedding import E5EmbeddingFunction, embed_query_text
+    from src.rag.embedding import embed_query_text
     from src.rag.retriever import _hybrid_rescore, _rows_from_chroma_result
 
     data = yaml.safe_load(gold_path.read_text(encoding="utf-8"))
@@ -306,7 +305,7 @@ def main() -> None:
 
         existing_count = col.count()
         if existing_count == 0:
-            print(f"  Ingestion en cours...")
+            print("  Ingestion en cours...")
             t0 = time.time()
             n_chunks = ingest_to_collection(col, manifest, pdf_dir, ef)
             elapsed = time.time() - t0
@@ -314,7 +313,7 @@ def main() -> None:
         else:
             print(f"  Collection existante : {existing_count} chunks (passer --reset pour réingérer)")
 
-        print(f"  Évaluation...")
+        print("  Évaluation...")
         t0 = time.time()
         metrics = run_eval(col, ef, gold_path, ks)
         elapsed = time.time() - t0
@@ -361,12 +360,12 @@ def main() -> None:
 
     with history_path.open("a", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    print(f"\n  → evals/history.md mis à jour")
+    print("\n  → evals/history.md mis à jour")
 
     if best_slug:
         print(f"\n  Meilleur modèle : {best_slug} ({MODELS[best_slug]['name']})")
         print(f"  Pour l'activer en production : CHROMA_EMBEDDING_MODEL={MODELS[best_slug]['name']}")
-        print(f"  Puis réingérer : PYTHONPATH=. python3 scripts/ingest_pdfs.py --skip-duplicates")
+        print("  Puis réingérer : PYTHONPATH=. python3 scripts/ingest_pdfs.py --skip-duplicates")
 
 
 if __name__ == "__main__":

@@ -128,9 +128,9 @@ async def api_search_semantic(request: Request, body: SemanticSearchRequest):
         # Récupère un k élargi pour pouvoir filtrer côté Python sans trop perdre.
         k = min(body.limit * 4 + body.offset, 80)
         rows = await asyncio.to_thread(retriever.search, body.q.strip(), k)
-    except Exception as e:
+    except Exception:
         logger.exception("semantic search failed")
-        return JSONResponse({"detail": str(e)}, status_code=502)
+        return JSONResponse({"detail": "Le service est temporairement indisponible. Réessayez dans quelques instants."}, status_code=502)
 
     filtered: list[dict[str, Any]] = []
     for r in rows:

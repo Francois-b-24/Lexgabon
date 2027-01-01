@@ -10,12 +10,14 @@ function signaturesMatch(header: string, secret: string): boolean {
 
 export async function POST(req: Request) {
   const secret = process.env.SUPABASE_WEBHOOK_SECRET;
-  const sig = req.headers.get("x-supabase-signature");
+  if (!secret) {
+    console.error("[webhooks/supabase] SUPABASE_WEBHOOK_SECRET absent : webhook désactivé");
+    return NextResponse.json({ error: "not_configured" }, { status: 503 });
+  }
 
-  if (secret) {
-    if (!sig || !signaturesMatch(sig, secret)) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 });
-    }
+  const sig = req.headers.get("x-supabase-signature");
+  if (!sig || !signaturesMatch(sig, secret)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
   return NextResponse.json({ received: true });

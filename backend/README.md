@@ -60,13 +60,23 @@ PYTHONPATH=. python3 scripts/verify_corpus.py
 
 Affiche le total de chunks, le pourcentage avec `numero_article`, le top des sources, des alertes (volume trop faible, chunking dégradé). Effectue aussi une requête test pour valider que le retriever renvoie des extraits cohérents.
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+ruff check . && python3 -m pytest
+```
+
+Catalogue des scripts : [`scripts/README.md`](scripts/README.md).
+
 ## Variables principales
 
 - `ANTHROPIC_API_KEY` (obligatoire) — `ANTHROPIC_MODEL` par défaut `claude-sonnet-4-6`, `ANTHROPIC_MODEL_FALLBACK` `claude-haiku-4-5-20251001`.
-- `CHROMA_PATH` (défaut `./data/chroma`), `CHROMA_COLLECTION` (`droit_gabonais`), `CHROMA_EMBEDDING_MODEL` (`intfloat/multilingual-e5-small`).
+- `CHROMA_PATH` (défaut `./data/chroma`), `CHROMA_COLLECTION` (`droit_gabonais`), `CHROMA_EMBEDDING_MODEL` (`intfloat/multilingual-e5-base`).
 - `USE_HYBRID_RAG` (défaut `true`) : élargit le fetch puis re-score lexical léger.
 - `USE_RERANK` (défaut `true`) : tri additionnel par recouvrement lexical sur top-k.
 - `RAG_TOP_K` (défaut `12`) ; `RAG_STRUCTURED_CITATIONS` (défaut `false`).
+- `CRON_SECRET` : obligatoire pour `POST /api/veille/scrape` (503 sinon) ; même valeur que côté Vercel.
 - `FRONTEND_ORIGINS` : origines CORS séparées par virgule.
 - `WARM_RAG_ON_STARTUP` : `true` recommandé dès ~1 Go RAM (voir plus haut).
 

@@ -530,8 +530,8 @@ def main() -> None:
     with history_path.open("a", encoding="utf-8") as f:
         f.write("\n" + md_content + "\n")
 
-    print(f"\n  → evals/last_run.md + evals/last_run.json écrits")
-    print(f"  → evals/history.md mis à jour")
+    print("\n  → evals/last_run.md + evals/last_run.json écrits")
+    print("  → evals/history.md mis à jour")
 
 
 if __name__ == "__main__":

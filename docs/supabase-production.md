@@ -15,4 +15,4 @@
 
 ## Webhook
 
-Si vous configurez un webhook vers `/api/webhooks/supabase`, définir `SUPABASE_WEBHOOK_SECRET` et envoyer la même valeur dans l’en-tête `x-supabase-signature` (configurer le secret côté Supabase / Edge Function selon votre flux).
+Le webhook `/api/webhooks/supabase` répond 503 tant que le secret n'est pas défini. Pour l'activer, définir `SUPABASE_WEBHOOK_SECRET` et envoyer la même valeur dans l’en-tête `x-supabase-signature` (configurer le secret côté Supabase / Edge Function selon votre flux).
