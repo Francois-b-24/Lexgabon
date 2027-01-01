@@ -156,22 +156,30 @@ def _refusal_block(decision: GateDecision) -> str:
     )
 
 
-def _format_rag_block(rows: list[dict[str, Any]], decision: GateDecision | None = None) -> str:
+def _format_rag_block(
+    rows: list[dict[str, Any]],
+    decision: GateDecision | None = None,
+    *,
+    profile: str | None = None,
+) -> str:
     if decision is not None and decision.blocking:
         return _refusal_block(decision)
     if not rows:
         return (
-            "Contexte indexé LexGabon : aucun passage n'a été retourné pour cette requête.\n\n"
-            "Instructions :\n"
-            "— Si la question relève bien du droit gabonais ou d'une norme régionale applicable (OHADA, CEMAC, COBAC, CIMA), réponds sur le fond à partir de tes connaissances juridiques fiables sans inventer de numéros d'articles ni de dates.\n"
-            "— Adopte un ton neutre, sobre et accessible. Ne mentionne pas la base documentaire, l'index, le moteur RAG, le corpus, les passages consultés, ni l'absence de passage trouvé. L'utilisateur n'a pas besoin de cette information technique. Réponds simplement à sa question."
+            "Contexte indexé LexGabon : aucun extrait pour cette question. Si elle relève de ton "
+            "périmètre, réponds sur le fond à partir de tes connaissances juridiques fiables, sans "
+            "inventer de référence ni de date, et sans mentionner cette absence d'extrait."
         )
     body = retriever.format_context_for_llm(rows, max_chars_per=900)
-    return (
-        "Contexte indexé LexGabon (extraits à exploiter ; chaque emprunt doit être cité au format "
-        "[Article N, <Nom du code ou loi>] si l'extrait porte un numéro d'article, sinon [Source : <référence>]) :\n\n"
-        + body
+    # Le profil non_juriste interdit toute citation : la consigne jointe aux extraits
+    # doit dire la même chose que son prompt système.
+    consigne = (
+        "à utiliser pour répondre juste, sans les citer ni les mentionner"
+        if profile == "non_juriste"
+        else "à citer seulement s'ils répondent à la question, au format "
+        "[Article N, <Nom du code ou loi>] ou, sans numéro d'article, [Source : <référence>]"
     )
+    return f"Contexte indexé LexGabon (extraits {consigne}) :\n\n{body}"
 
 
 def _anthropic_messages_from_history(hist: list[dict[str, str]]) -> list[dict[str, Any]]:
@@ -209,7 +217,7 @@ def run_chat(
         cite_intent = question_seeks_citations(q)
         rows = retriever.search(q, domaine=domaine, citation_intent=cite_intent)
 
-    rag_block = _format_rag_block(rows, decision)
+    rag_block = _format_rag_block(rows, decision, profile=profile)
 
     messages = _anthropic_messages_from_history(hist)
     if not messages or messages[-1].get("role") != "user":
