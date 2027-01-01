@@ -9,6 +9,7 @@ from typing import Any
 import chromadb
 
 from src.config import get_settings
+from src.rag.chunking import passage_prefix
 from src.rag.embedding import embed_query_text, make_embedding_function
 
 # Logger stdlib conservé pour les modules qui l'importent directement.
@@ -196,12 +197,11 @@ def _hybrid_rescore(rows: list[dict[str, Any]], query: str, k: int) -> list[dict
         from rank_bm25 import BM25Okapi
     except ImportError:  # pragma: no cover - fallback si la dépendance manque
         logger.warning("rank-bm25 absent, repli sur le recouvrement lexical simple")
-        scored = sorted(
-            rows,
-            key=lambda r: 0.62 * float(r.get("score", 0.5)) + 0.38 * _overlap_score(r.get("text") or "", query),
-            reverse=True,
-        )
-        return scored[:k]
+        ranked = [
+            {**r, "score_hybride": 0.62 * float(r.get("score", 0.5)) + 0.38 * _overlap_score(r.get("text") or "", query)}
+            for r in rows
+        ]
+        return sorted(ranked, key=lambda r: r["score_hybride"], reverse=True)[:k]
 
     corpus_tokens = [_tokens_fr(r.get("text") or "") for r in rows]
     query_tokens = _tokens_fr(query)
@@ -214,12 +214,10 @@ def _hybrid_rescore(rows: list[dict[str, Any]], query: str, k: int) -> list[dict
     vec_norm = _minmax([float(r.get("score", 0.5)) for r in rows])
     bm25_norm = _minmax(bm25_raw)
 
-    scored: list[tuple[float, dict[str, Any]]] = []
-    for r, v, b in zip(rows, vec_norm, bm25_norm):
-        combined = 0.62 * v + 0.38 * b
-        scored.append((combined, r))
-    scored.sort(key=lambda x: x[0], reverse=True)
-    return [r for _, r in scored[:k]]
+    # Champ distinct : `score` reste la similarité vectorielle, sur laquelle
+    # `rag_min_score` est calibré.
+    ranked = [{**r, "score_hybride": 0.62 * v + 0.38 * b} for r, v, b in zip(rows, vec_norm, bm25_norm, strict=True)]
+    return sorted(ranked, key=lambda r: r["score_hybride"], reverse=True)[:k]
 
 
 def _maybe_rerank_overlap(rows: list[dict[str, Any]], query: str, k: int) -> list[dict[str, Any]]:
@@ -261,6 +259,63 @@ def _rows_from_chroma_result(res: dict[str, Any], k: int) -> list[dict[str, Any]
     return out
 
 
+# Longueur maximale d'un article remis au LLM. Au-delà (définitions de 20 000
+# caractères), on transmet les passages voisins de celui qui répond à la question.
+ARTICLE_MAX_CHARS = 6000
+
+
+def _article_key(row: dict[str, Any]) -> str:
+    """Identité de l'article dont provient un passage (l'ID seul pour un index ancien)."""
+    meta = row.get("metadata") or {}
+    if meta.get("segment") is None:
+        return str(row.get("id") or "")
+    return f"{meta.get('source_key')}:{meta['segment']}"
+
+
+def _one_passage_per_article(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Garde le passage le mieux classé de chaque article, sans changer l'ordre."""
+    best: dict[str, dict[str, Any]] = {}
+    for r in rows:
+        best.setdefault(_article_key(r), r)
+    return list(best.values())
+
+
+def _with_full_article(row: dict[str, Any]) -> dict[str, Any]:
+    """Remplace un passage par son article entier, ou par ses voisins s'il est trop long."""
+    meta = row.get("metadata") or {}
+    if int(meta.get("parts") or 1) < 2:
+        return row
+    try:
+        got = _get_collection().get(
+            where={"$and": [{"source_key": meta["source_key"]}, {"segment": meta["segment"]}]},
+            include=["documents", "metadatas"],
+        )
+    except Exception as e:
+        logger.warning("article entier illisible, passage seul transmis : %s", e)
+        return row
+    numero = str(meta.get("numero_article") or "")
+    bodies = {
+        int(m["part"]): d.removeprefix(passage_prefix(numero, int(m["part"])))
+        for d, m in zip(got["documents"], got["metadatas"], strict=True)
+    }
+    lo = hi = int(meta["part"])
+    if lo not in bodies:
+        return row
+    size = len(bodies[lo])
+    while True:
+        # Le passage suivant d'abord : une énumération se lit vers l'avant.
+        nxt = next(
+            (p for p in (hi + 1, lo - 1) if p in bodies and size + len(bodies[p]) <= ARTICLE_MAX_CHARS), None
+        )
+        if nxt is None:
+            break
+        size += len(bodies[nxt])
+        lo, hi = min(lo, nxt), max(hi, nxt)
+    text = " ".join(bodies[p] for p in range(lo, hi + 1))
+    text = f"{'[…] ' if lo > min(bodies) else ''}{text}{' […]' if hi < max(bodies) else ''}"
+    return {**row, "text": passage_prefix(numero) + text}
+
+
 def search_main(
     query: str,
     k: int | None = None,
@@ -293,7 +348,9 @@ def search_main(
     else:
         n_fetch = k
         k_hybrid = k
-    query_kwargs: dict[str, Any] = {"n_results": max(1, n_fetch)}
+    # Plusieurs passages d'un même article peuvent remonter : on en demande deux fois
+    # plus pour garder autant d'articles distincts après regroupement.
+    query_kwargs: dict[str, Any] = {"n_results": max(1, n_fetch * 2)}
     if where:
         query_kwargs["where"] = where
     try:
@@ -305,7 +362,8 @@ def search_main(
     except Exception as e:
         logger.warning("chroma query failed: %s", e)
         return []
-    rows = _rows_from_chroma_result(res, n_fetch)
+    rows = _rows_from_chroma_result(res, n_fetch * 2)
+    rows = _one_passage_per_article(rows)[:n_fetch]
     if s.use_hybrid_rag:
         rows = _hybrid_rescore(rows, query, k_hybrid)
     else:
@@ -364,6 +422,11 @@ def _rrf_fuse(
     return rows_by_id
 
 
+def _fusion_score(row: dict[str, Any]) -> float:
+    """Score hybride, ou vectoriel quand le re-score hybride est désactivé."""
+    return float(row.get("score_hybride", row.get("score", 0.0)))
+
+
 def search_expanded(
     query: str,
     k: int | None = None,
@@ -371,12 +434,12 @@ def search_expanded(
     domaine: str | None = None,
     citation_intent: bool = False,
 ) -> list[dict[str, Any]]:
-    """Requêtes multiples (original + boost + variantes rewriter) fusionnées par score max.
+    """Requêtes multiples (original + boost + variantes rewriter) fusionnées par somme des scores hybrides.
 
     Pipeline :
       1. Variantes = [original, boost_domaine] + rewriter (2 reformulations Haiku, LRU 500)
       2. fetch top-k Chroma + hybride BM25 pour chacune → listes ordonnées
-      3. Fusion par score maximal sur l'union
+      3. Fusion par somme des scores hybrides sur l'union
       4. Cross-encoder reranker top-6 sur les meilleurs candidats
 
     Si un domaine connu est indiqué, on filtre d'abord sur ce domaine ; si le
@@ -419,23 +482,22 @@ def search_expanded(
         logger.info("rag domaine filter '%s' returned 0 rows, falling back to unfiltered", domaine)
         ranked_lists = _collect_lists(None)
 
-    # Fusion score-max sur toutes les variantes (original + boost + rewriter).
-    # Note : RRF testé mais produit une régression avec E5-base car les scores
-    # cosinus compressés (~0.93-0.96) rendent les rangs BM25 instables sur un
-    # pool élargi. Score-max conserve le signal hybride calibré. RRF serait
-    # préférable si les listes venaient de systèmes hétérogènes (BM25 pur +
-    # vectoriel pur), ce qui n'est pas le cas ici (toutes passent par _hybrid_rescore).
+    # Fusion : somme des scores hybrides obtenus dans chaque liste. Trier ici sur
+    # `score` (vectoriel seul) annulerait BM25 et ferait sortir de bons articles
+    # bien classés par _hybrid_rescore. Mesures dans evals/history.md.
     by_id: dict[str, dict[str, Any]] = {}
+    totals: dict[str, float] = {}
     for ranked in ranked_lists:
         for r in ranked:
-            rid = str(r.get("id") or "")
+            rid = _article_key(r)
             if not rid:
                 continue
-            sc = float(r.get("score", 0))
-            if rid not in by_id or sc > float(by_id[rid].get("score", 0)):
+            sc = _fusion_score(r)
+            totals[rid] = totals.get(rid, 0.0) + sc
+            if rid not in by_id or sc > _fusion_score(by_id[rid]):
                 by_id[rid] = dict(r)
 
-    merged = sorted(by_id.values(), key=lambda x: float(x.get("score", 0)), reverse=True)
+    merged = [by_id[rid] for rid in sorted(totals, key=lambda i: totals[i], reverse=True)]
     merged = merged[:k_eff]
     merged = _maybe_rerank_overlap(merged, query, k_eff)
 
@@ -449,7 +511,7 @@ def search_expanded(
         top_k_llm = max(6, s.rag_top_k // 2)
         merged = rerank(query, merged, top_k=top_k_llm)
 
-    return merged
+    return [_with_full_article(r) for r in merged]
 
 
 def search(
@@ -483,8 +545,12 @@ def search(
     return filtered
 
 
-def format_context_for_llm(rows: list[dict[str, Any]], max_chars_per: int = 900) -> str:
-    """Sérialise les extraits pour injection dans le prompt utilisateur (avant LLM)."""
+def format_context_for_llm(rows: list[dict[str, Any]]) -> str:
+    """Sérialise les extraits pour injection dans le prompt utilisateur (avant LLM).
+
+    Aucune coupure : la longueur est bornée en amont par ARTICLE_MAX_CHARS, article
+    par article et autour du passage utile.
+    """
     if not rows:
         return ""
     parts: list[str] = []
@@ -496,7 +562,5 @@ def format_context_for_llm(rows: list[dict[str, Any]], max_chars_per: int = 900)
         if sub:
             head = f"{head}\n{sub}"
         body = (r.get("text") or "").strip().replace("\r\n", "\n")
-        if len(body) > max_chars_per:
-            body = body[: max_chars_per - 1] + "…"
         parts.append(f"{head}\n{body}")
     return "\n\n---\n\n".join(parts)
