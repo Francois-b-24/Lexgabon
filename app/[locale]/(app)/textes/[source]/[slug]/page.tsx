@@ -17,17 +17,17 @@ type RouteParams = { locale: string; source: string; slug: string };
 
 export async function generateMetadata({ params }: { params: Promise<RouteParams> }): Promise<Metadata> {
   const { locale, source, slug } = await params;
-  if (!isValidSourceUrlSlug(source)) return { title: "LexGabon" };
+  if (!isValidSourceUrlSlug(source)) return { title: "Texte introuvable" };
 
   const found = await findTexteBySourceAndSlug(source, slug);
-  if (!found) return { title: "LexGabon" };
+  if (!found) return { title: "Texte introuvable" };
 
   const { texte } = found;
   const url = `${siteUrl()}/${locale}/textes/${source}/${slug}`;
-  const description = (texte.resume || `${texte.titre} — ${texte.reference}`).slice(0, 160);
+  const description = (texte.resume || [texte.titre, texte.reference].filter(Boolean).join(" — ")).slice(0, 160);
 
   return {
-    title: `${texte.titre} — LexGabon`,
+    title: texte.titre,
     description,
     alternates: { canonical: url },
     openGraph: {
@@ -71,8 +71,8 @@ export default async function TexteSourceDetailPage({
     "@context": "https://schema.org",
     "@type": "Legislation",
     name: texte.titre,
-    legislationIdentifier: texte.reference,
-    legislationDate: texte.datePublication,
+    legislationIdentifier: texte.reference || undefined,
+    legislationDate: texte.datePublication || undefined,
     legislationDateOfApplicability: texte.dateEntreeVig || undefined,
     legislationLegalForce: texte.estEnVigueur ? "InForce" : "Repealed",
     legislationJurisdiction: source === "jo-ga" ? "Gabon" : sourceLabel,
@@ -92,17 +92,21 @@ export default async function TexteSourceDetailPage({
       <div className="mx-auto grid min-h-screen w-full max-w-7xl gap-8 px-4 py-6 sm:px-6 md:px-9 md:py-10 lg:grid-cols-[300px_1fr]">
         <aside className="top-24 h-fit space-y-5 rounded-lg border border-white/10 bg-white/[0.03] p-5 lg:sticky">
           <div className="space-y-2">
-            <p className="text-[10px] uppercase tracking-wider text-lg-gold">{texte.reference}</p>
+            {texte.reference ? (
+              <p className="text-[10px] uppercase tracking-wider text-lg-gold">{texte.reference}</p>
+            ) : null}
             <h1 className="font-app-serif text-lg font-semibold leading-tight text-white">
               {texte.titre}
             </h1>
           </div>
 
           <dl className="grid gap-2 text-[11px] text-white/55">
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-white/40">{t("metaPublication")}</dt>
-              <dd className="text-right text-white/80">{texte.datePublication}</dd>
-            </div>
+            {texte.datePublication ? (
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-white/40">{t("metaPublication")}</dt>
+                <dd className="text-right text-white/80">{texte.datePublication}</dd>
+              </div>
+            ) : null}
             {texte.dateEntreeVig ? (
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="text-white/40">{t("metaEntreeVig")}</dt>
@@ -141,7 +145,7 @@ export default async function TexteSourceDetailPage({
             {t("openSource")}
           </a>
 
-          <TexteActions reference={texte.reference} shareTitle={texte.titre} shareUrl={canonicalUrl} />
+          <TexteActions reference={texte.reference ?? texte.titre} shareTitle={texte.titre} shareUrl={canonicalUrl} />
 
           {hasMultipleVersions ? (
             <Link

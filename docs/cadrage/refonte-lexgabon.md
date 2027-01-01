@@ -42,4 +42,11 @@ Validée le 1er janvier 2027. Méthode 4D, niveau complet : un accord par lot.
 - **Décisions** : Next 15.5.31 plutôt que 16, plus petit saut qui corrige les failles critiques. `_rrf_fuse` conservée pour comparaison, mais non utilisée.
 - **Reste à trancher** : `lib/methodologie-data.ts` n'est plus importé par aucun fichier ; `backend/tests/data/rag_gold.jsonl` n'est ni versionné ni utilisé.
 - **Au déploiement** : vérifier `CRON_SECRET` sur Render (même valeur que Vercel), sinon la veille passe sur son flux de secours.
-- **Reprise** : « Lis docs/cadrage/refonte-lexgabon.md et réalise le lot 2. »
+
+## Passation — lot 2 (partie site)
+
+- **Fait** : recherche Postgres, page Textes, titres de veille. Aucune écriture en base.
+- **Décisions** : `tsvector` calculé à la volée (~0,8 s), faute d'accord pour modifier la base. Sans réponse du backend en 12 s, la recherche par sens rend les résultats texte.
+- **Écarté** : Meilisearch ; résultats de démonstration en cas de panne.
+- **Reste à faire** : Ama'IA (journaux Render) ; accord pour supprimer `loi-demo-finance-2024` et ajouter un index de recherche ; retrait des restes de Meilisearch (`scripts/index-meilisearch.ts`, paquet, docker) ; référence et date officielles du Code des douanes dans `manifest.yaml`.
+- **Reprise** : « Lis docs/cadrage/refonte-lexgabon.md et termine le lot 2. »

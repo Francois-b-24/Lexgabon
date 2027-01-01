@@ -10,7 +10,7 @@
     "home": "Home",
     "favoris": "Bookmarks",
     "recherche": "Search",
-    "textes": "Legal texts",
+    "textes": "Texts",
     "menuOpen": "Open menu",
     "menuClose": "Close menu",
     "menuLabel": "Main navigation"
@@ -34,7 +34,7 @@
     "page": "Page {page} of {total}",
     "previous": "Previous",
     "next": "Next",
-    "degradedNotice": "Index unavailable: demo results shown.",
+    "degradedNotice": "Search is temporarily unavailable. Please try again in a few minutes.",
     "clearFilters": "Reset filters",
     "applyFilters": "Apply filters",
     "semanticTooShort": "Type at least 3 characters to run a semantic search.",
@@ -69,7 +69,9 @@
       "cemac": "CEMAC",
       "cobac": "COBAC",
       "cima": "CIMA"
-    }
+    },
+    "semanticUnavailable": "Meaning-based search is temporarily unavailable: showing full-text results instead.",
+    "relaxedNotice": "No article contains all these words: showing those that contain at least one."
   },
   "Legal": {
     "mentionsTitle": "Legal notice",
@@ -209,7 +211,12 @@
     "articleAnchorLabel": "Direct link to this article",
     "articleCitationLabel": "Copy normalized citation",
     "section": "Section",
-    "compareVersions": "Compare versions ({count})"
+    "compareVersions": "Compare versions ({count})",
+    "indexTitle": "Texts and codes",
+    "indexIntro": "The codes you can read on LexGabon, article by article.",
+    "indexArticles": "{count, plural, =1 {1 article} other {# articles}}",
+    "indexEmpty": "No text is available yet.",
+    "indexUnavailable": "The list of texts is temporarily unavailable. Please try again in a few minutes."
   },
   "TextesCompare": {
     "title": "Compare versions — {titre}",

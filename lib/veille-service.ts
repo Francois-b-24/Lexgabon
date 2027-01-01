@@ -7,6 +7,7 @@ import "server-only";
 import { and, desc, eq, gte, ilike, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { veilleItems } from "@/lib/db/schema";
+import { decodeHtmlEntities } from "@/lib/html-entities";
 import { OFFICIAL_VEILLE_FEED } from "@/lib/veille/official-feed";
 import {
   ALL_SOURCE_URL_SLUGS,
@@ -128,8 +129,8 @@ export async function listVeilleItems(
         slug: r.slug,
         source: r.source as SourceUrlSlug,
         type: r.type,
-        titre: r.titre,
-        resume: r.resume,
+        titre: decodeHtmlEntities(r.titre),
+        resume: r.resume ? decodeHtmlEntities(r.resume) : null,
         url: r.url,
         portal: r.portal,
         domaine: r.domaine,

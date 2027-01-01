@@ -18,7 +18,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 npm run db:generate         # migration from lib/db/schema.ts; never edit drizzle/*.sql by hand
 npm run db:push             # needs the direct Supabase connection, not the pooler
 npm run db:ingest-articles  # backend JSONL → Postgres `articles`
-npm run search:index        # Postgres → Meilisearch
+npm run search:index        # legacy: Meilisearch, no longer read by the site
 npm run db:seed-domaines    # also db:seed-veille
 npm run db:seed-text-versions  # DEMO ONLY: inserts a fictitious law, never in production
 
@@ -72,5 +72,7 @@ After any change to the regex, run `backend/tests/test_chunking.py` and `test_ex
 - **Never export a pure function from a `"use client"` file** for a Server Component: the build passes, SSR fails with `h is not a function`. Put it in `lib/`.
 - `Link` from `i18n/navigation.ts` prefixes the locale; use `<a>` for external URLs.
 - Every translation key must exist in both `messages/fr.json` and `messages/en.json`, or `next-intl` throws at request time.
-- Meilisearch index `articles`: one document per article, ID `<texteId>__<numero>` (Meilisearch rejects `:`). The chatbot does not use it; it queries Chroma.
+- `/api/search` and `/recherche` use **Postgres French full-text search**, one result per article (`lib/search-service.ts`, pure helpers in `lib/search-text.ts`). Accents are folded identically in SQL and JS via `FOLD_FROM`/`FOLD_TO`. The `tsvector` is computed on the fly (~0.8 s for 3 000 articles, no index yet). No article with all words → retry with any word (`relaxed`). Semantic backend silent for 12 s → full-text results with `degraded: true`. Never serve demo results.
+- `/textes` and the sitemap come from `listTextes()` (texts with at least one article). `officialMetadata()` hides the placeholder reference/date written at ingestion when the manifest has none.
+- Meilisearch is no longer read by the site; `scripts/index-meilisearch.ts` and the docker service are leftovers pending removal. The chatbot does not use this search either: it queries Chroma.
 - Supabase is used for auth only, client-side. No route is protected yet.

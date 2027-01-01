@@ -4,7 +4,7 @@
  */
 import "server-only";
 
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { articles, sources, textes, textVersions } from "@/lib/db/schema";
 import { dbCodesFromUrlSlug, type SourceUrlSlug, sourceUrlSlugFromDbCode } from "@/lib/sources";
@@ -15,11 +15,11 @@ export type TexteDetail = {
   slug: string;
   source: SourceUrlSlug;
   sourceLabel: string;
-  reference: string;
+  reference: string | null;
   titre: string;
   type: string;
   domaineSlug: string | null;
-  datePublication: string;
+  datePublication: string | null;
   dateEntreeVig: string | null;
   urlSource: string;
   pdfStorageKey: string | null;
@@ -35,6 +35,66 @@ export type TexteArticle = {
   position: number;
   titreSection: string | null;
 };
+
+/**
+ * Sans référence au manifeste, `scripts/ingest-articles.ts` enregistre le slug comme
+ * référence et la date du jour comme publication : on n'affiche ni l'une ni l'autre.
+ */
+export function officialMetadata(row: {
+  slug: string;
+  reference: string;
+  datePublication: string;
+}): { reference: string | null; datePublication: string | null } {
+  return row.reference === row.slug
+    ? { reference: null, datePublication: null }
+    : { reference: row.reference, datePublication: row.datePublication };
+}
+
+export type TexteSummary = {
+  slug: string;
+  source: SourceUrlSlug;
+  reference: string | null;
+  titre: string;
+  type: string;
+  domaineSlug: string | null;
+  articlesCount: number;
+  updatedAt: Date | null;
+};
+
+/**
+ * Textes réellement consultables : la jointure écarte ceux sans article.
+ * `null` si la base est indisponible, à distinguer d'une liste vide.
+ */
+export async function listTextes(): Promise<TexteSummary[] | null> {
+  const db = getDb();
+  if (!db) return null;
+  try {
+    const rows = await db
+      .select({
+        slug: textes.slug,
+        reference: textes.reference,
+        titre: textes.titre,
+        type: textes.type,
+        domaineSlug: textes.domaineSlug,
+        updatedAt: textes.updatedAt,
+        sourceCode: sources.code,
+        articlesCount: count(articles.id),
+      })
+      .from(textes)
+      .innerJoin(sources, eq(textes.sourceId, sources.id))
+      .innerJoin(articles, eq(articles.texteId, textes.id))
+      .groupBy(textes.id, sources.id)
+      .orderBy(asc(textes.titre));
+    return rows.flatMap(({ sourceCode, ...row }) => {
+      const source = sourceUrlSlugFromDbCode(sourceCode);
+      if (!source) return [];
+      return [{ ...row, source, reference: row.reference === row.slug ? null : row.reference }];
+    });
+  } catch (e) {
+    console.error("[textes-service] list failed", e);
+    return null;
+  }
+}
 
 export async function findTexteBySourceAndSlug(
   sourceSlug: SourceUrlSlug,
@@ -94,11 +154,14 @@ export async function findTexteBySourceAndSlug(
         slug: row.slug,
         source: resolved,
         sourceLabel: row.sourceNom,
-        reference: row.reference,
+        ...officialMetadata({
+          slug: row.slug,
+          reference: row.reference,
+          datePublication: String(row.datePublication),
+        }),
         titre: row.titre,
         type: row.type,
         domaineSlug: row.domaineSlug ?? null,
-        datePublication: String(row.datePublication),
         dateEntreeVig: row.dateEntreeVig ? String(row.dateEntreeVig) : null,
         urlSource: row.urlSource,
         pdfStorageKey: row.pdfStorageKey,

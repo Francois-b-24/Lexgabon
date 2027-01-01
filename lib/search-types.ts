@@ -1,5 +1,5 @@
 /**
- * Types partagés entre l'API `/api/search`, le service Meilisearch et la page SSR.
+ * Types partagés entre l'API `/api/search`, le service de recherche et la page SSR.
  */
 import type { SourceUrlSlug } from "@/lib/sources";
 
@@ -29,9 +29,9 @@ export type SearchHit = {
   reference: string | null;
   datePublication: string | null;
   estEnVigueur: boolean;
-  /** Numéro d'article qui a matché (mode sémantique) ; null en full-text texte. */
+  /** Numéro de l'article trouvé. */
   articleNumero?: string | null;
-  /** Score Meili / Chroma normalisé 0-1 (informatif, pas affiché). */
+  /** Score Chroma normalisé 0-1 (informatif, pas affiché). */
   score?: number;
 };
 
@@ -47,13 +47,18 @@ export type SearchResponse = {
   page: number;
   pageSize: number;
   mode: SearchMode;
-  /** `true` si on a renvoyé un fallback faute de Meili/Chroma joignable. */
+  /**
+   * `true` si le service demandé est injoignable. Avec des résultats : la recherche
+   * par sens a été remplacée par la recherche texte. Sans résultat : base indisponible.
+   */
   degraded: boolean;
   /**
-   * Compte par facette (source/type/domaine) calculé par Meilisearch sur la requête courante.
-   * `null` quand non disponible (mode sémantique, fallback mock, ou Meili indisponible).
+   * Compte par facette (source/type/domaine) calculé sur la requête courante.
+   * `null` quand non disponible (base indisponible ou requête trop courte).
    */
   facets: FacetDistribution | null;
+  /** Aucun article ne contenait tous les mots : résultats contenant au moins l'un d'eux. */
+  relaxed?: boolean;
   /**
    * Vrai quand l'utilisateur a sélectionné le mode sémantique mais que la requête
    * est trop courte (< 3 caractères). On retourne une réponse vide et un message clair

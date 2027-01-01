@@ -4,6 +4,10 @@ Le détail est dans l'historique git.
 
 ## Non publié
 
+- **Recherche** : Postgres remplace Meilisearch ; insensible aux accents, numéro d'article reconnu, extrait centré sur le mot, élargissement si aucun article ne contient tous les mots. Plus aucun résultat de démonstration.
+- **Textes** : la page liste les codes réellement consultables et entre dans le menu ; le texte fictif disparaît de la liste et du sitemap.
+- **Veille** : entités HTML décodées à l'affichage et dans le scraper.
+- **Divers** : titres d'onglet doublés corrigés ; référence et date fictives du Code des douanes masquées.
 - **Ama'IA** : prompts raccourcis à règles constantes. Correction d'une consigne contradictoire : le profil non juriste recevait à la fois l'ordre de citer et l'interdiction de citer.
 - **Documentation** : regroupée en trois guides (architecture, exploitation, ajouter un texte).
 - **Nettoyage** : `lib/methodologie-data.ts` retiré.

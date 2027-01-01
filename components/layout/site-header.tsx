@@ -30,6 +30,7 @@ export function SiteHeader() {
     { href: "/", label: n("home") },
     { href: "/veille", label: n("veille") },
     { href: "/recherche", label: n("recherche") },
+    { href: "/textes", label: n("textes") },
     { href: "/chatbot", label: n("chatbot") },
     { href: "/a-propos", label: n("apropos") },
   ] as const;
@@ -63,7 +64,7 @@ export function SiteHeader() {
           <Logo tagline={t("tagline")} />
         </Link>
 
-        <div className="ml-auto hidden min-w-0 max-w-full items-center gap-3 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] md:flex md:gap-6 [&::-webkit-scrollbar]:hidden">
+        <div className="ml-auto hidden min-w-0 max-w-full items-center gap-3 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] lg:flex lg:gap-6 [&::-webkit-scrollbar]:hidden">
           {items.map((item) => (
             <Link key={item.href} href={item.href} className={linkClass}>
               {item.label}
@@ -71,8 +72,8 @@ export function SiteHeader() {
           ))}
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0 md:gap-3">
-          <span className="hidden h-4 w-px bg-white/15 md:block" aria-hidden />
+        <div className="ml-auto flex shrink-0 items-center gap-2 lg:ml-0 md:gap-3">
+          <span className="hidden h-4 w-px bg-white/15 lg:block" aria-hidden />
           <button
             type="button"
             onClick={() => switchLocale(locale === "fr" ? "en" : "fr")}
@@ -85,7 +86,7 @@ export function SiteHeader() {
           </button>
           <button
             type="button"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/15 text-white/80 transition-colors hover:border-lg-gold-soft/50 hover:text-lg-gold-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lg-gold-soft md:hidden"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/15 text-white/80 transition-colors hover:border-lg-gold-soft/50 hover:text-lg-gold-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lg-gold-soft lg:hidden"
             aria-expanded={open}
             aria-controls="site-nav-mobile-menu"
             onClick={() => setOpen((o) => !o)}
@@ -99,7 +100,7 @@ export function SiteHeader() {
       {open ? (
         <div
           id="site-nav-mobile-menu"
-          className="flex flex-col gap-0.5 border-t border-white/[0.08] bg-lg-navy px-1.5 pb-3 pt-1.5 md:hidden"
+          className="flex flex-col gap-0.5 border-t border-white/[0.08] bg-lg-navy px-1.5 pb-3 pt-1.5 lg:hidden"
           role="navigation"
           aria-label={n("menuLabel")}
         >

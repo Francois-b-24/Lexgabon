@@ -40,11 +40,10 @@ PYTHONPATH=. python3 scripts/ingest_pdfs.py --skip-duplicates   # Chroma + JSONL
 PYTHONPATH=. python3 scripts/verify_corpus.py
 ```
 
-Puis, depuis la racine, pour les pages du site :
+Puis, depuis la racine, pour les pages et la recherche du site :
 
 ```bash
 DATABASE_URL="..." npm run db:ingest-articles
-DATABASE_URL="..." MEILISEARCH_HOST="..." MEILISEARCH_API_KEY="..." npm run search:index
 ```
 
 Contrôles : `/fr/textes/<source>/<slug>` affiche les articles, `/fr/recherche` les trouve, et Ama'IA cite `[Article N, <code>]`.
@@ -53,7 +52,7 @@ Contrôles : `/fr/textes/<source>/<slug>` affiche les articles, `/fr/recherche` 
 
 1. Fusionner le PDF et le manifeste dans `main` ; Render redéploie.
 2. Dans le shell Render, à la racine du backend, relancer `ingest_pdfs.py`. Si la mémoire sature, passer `WARM_RAG_ON_STARTUP=false` pendant l'opération.
-3. Relancer les deux commandes `npm` avec les variables de production.
+3. Relancer la commande `npm` avec la variable `DATABASE_URL` de production.
 
 ## En cas de problème
 

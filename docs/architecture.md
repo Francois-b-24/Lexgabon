@@ -1,10 +1,9 @@
 # Architecture
 
-Le navigateur ne parle qu'à Next.js (Vercel). Next.js lit Postgres et Meilisearch, et relaie les questions au backend Python (Render), dont l'URL n'est jamais exposée.
+Le navigateur ne parle qu'à Next.js (Vercel). Next.js lit Postgres et relaie les questions au backend Python (Render), dont l'URL n'est jamais exposée.
 
 ```
-Navigateur ─► Next.js (Vercel) ─┬─► Postgres (Supabase) : textes, articles, veille
-                                ├─► Meilisearch : index `articles`, recherche plein texte
+Navigateur ─► Next.js (Vercel) ─┬─► Postgres (Supabase) : textes, articles, veille, recherche plein texte
                                 └─► FastAPI (Render) ─┬─► Chroma : 1 vecteur par article
                                                       └─► API Anthropic
 ```
@@ -13,7 +12,7 @@ Navigateur ─► Next.js (Vercel) ─┬─► Postgres (Supabase) : textes, ar
 |---|---|---|
 | Site et routes API | Next.js 15, TypeScript strict, Tailwind, `next-intl` (fr, en) | `app/`, `components/`, `lib/`, `messages/` |
 | Données | Postgres + pgvector, Drizzle | `lib/db/schema.ts`, migrations dans `drizzle/` |
-| Recherche | Meilisearch 1.11, un document par article | `lib/search-service.ts`, `scripts/index-meilisearch.ts` |
+| Recherche | Postgres, plein texte français, un résultat par article | `lib/search-service.ts`, `lib/search-text.ts` |
 | Ama'IA | FastAPI, Chroma, `multilingual-e5-base`, Claude | `backend/src/` |
 | Veille | Vercel Cron à 03:00 UTC, scraper backend | `app/api/ingest/cron/`, `backend/src/routes/veille_scrape.py` |
 
@@ -32,7 +31,7 @@ Le profil « non juriste » a son propre prompt : aucune citation, aucune source
 
 ```
 PDF + manifest.yaml ─► ingest_pdfs.py ─┬─► Chroma
-                                       └─► articles_ingest.jsonl ─► Postgres ─► Meilisearch
+                                       └─► articles_ingest.jsonl ─► Postgres (pages et recherche)
 ```
 
 Mode d'emploi : [ajouter-un-texte.md](ajouter-un-texte.md).
@@ -44,7 +43,7 @@ Mode d'emploi : [ajouter-un-texte.md](ajouter-un-texte.md).
 | `/` | Accueil et chiffres (`lib/landing-stats.ts`) | `(marketing)/page.tsx` |
 | `/a-propos`, `/cgu`, `/mentions-legales` | Contenu dans `messages/*.json` | `(marketing)/` |
 | `/recherche` | Plein texte ou par sens, filtres dans l'URL | `(app)/recherche/` |
-| `/textes` | Liste ; affiche encore la veille (défaut connu, lot 2) | `(app)/textes/` |
+| `/textes` | Liste des textes ayant au moins un article | `(app)/textes/` |
 | `/textes/[source]/[slug]` | Texte article par article, ancres `#article-N` | `(app)/textes/[source]/[slug]/` |
 | `…/comparer` | Différences entre deux versions (`lib/text-diff.ts`) | `…/comparer/` |
 | `/chatbot` (`/amaia` y redirige) | Ama'IA | `(app)/chatbot/`, `components/chatbot/` |
@@ -67,10 +66,10 @@ Backend : `POST /api/chat`, `POST /api/search-semantic`, `GET /api/corpus/status
 ## Choix structurants
 
 - **Backend Python séparé** : Chroma et les modèles d'embeddings demandent Python et plus de 1 Go de mémoire, ce qui exclut les fonctions Vercel.
-- **Un article = une unité** dans les trois bases : c'est ce qu'un juriste cite. Découper les articles longs a été mesuré et dégrade la recherche (étape 11 de `backend/evals/history.md`).
+- **Un article = une unité** dans Chroma et Postgres : c'est ce qu'un juriste cite. Découper les articles longs a été mesuré et dégrade la recherche (étape 11 de `backend/evals/history.md`).
 - **Un appel, sans agent ni streaming** : plus prévisible, moins cher, et la réponse peut être corrigée avant affichage.
 - **Profil sans compte** : cookie et `localStorage` ; il ajuste le prompt, ce n'est pas une identité.
-- **Mode dégradé** : si Postgres ou Meilisearch tombe, la veille et la recherche utilisent le flux statique `OFFICIAL_VEILLE_FEED` ; si Render tombe, Ama'IA affiche un message.
+- **Mode dégradé** : si Postgres tombe, la veille utilise le flux statique `OFFICIAL_VEILLE_FEED`, la recherche et `/textes` affichent un message d'indisponibilité, jamais de résultats de démonstration ; si Render tombe, Ama'IA affiche un message.
 
 ## Pistes non planifiées
 
