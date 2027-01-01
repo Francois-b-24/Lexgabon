@@ -2,7 +2,9 @@ fastapi>=0.115.0
 uvicorn[standard]>=0.32.0
 pydantic>=2.9.0
 pydantic-settings>=2.6.0
-anthropic>=0.40.0
+# Version fixée : les 2.x refusent `temperature`, que src/agent/llm.py envoie.
+# Avant de la changer : tests/test_anthropic_client.py.
+anthropic==0.97.0
 chromadb>=0.5.0
 redis>=5.2.0
 python-dotenv>=1.0.0
