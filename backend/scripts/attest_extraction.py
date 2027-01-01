@@ -39,6 +39,7 @@ import yaml  # noqa: E402
 from src.rag.chunking import (  # noqa: E402
     _ARTICLE_HEADER_RE,
     _is_internal_reference,
+    header_number,
     normalize_pdf_text,
 )
 from src.rag.pdf_parser import extract_pdf_pages  # noqa: E402
@@ -71,7 +72,7 @@ def find_header_match(norm_text: str, numero: str):
     """Trouve le vrai en-tête d'article `numero` dans un texte normalisé (filtre les réfs internes)."""
     target = _norm_num(numero)
     for m in _ARTICLE_HEADER_RE.finditer(norm_text):
-        num = _norm_num(m.group("num") or m.group("num2") or "")
+        num = header_number(m)
         if num == target and not _is_internal_reference(norm_text, m.start()):
             return m
     return None

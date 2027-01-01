@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     use_hybrid_rag: bool = True
     use_rerank: bool = True
     use_cross_encoder: bool = True    # reranker cross-encoder après hybride (étape 4)
-    use_query_rewriter: bool = True   # reformulation Haiku + fusion score max (étape 5)
+    use_query_rewriter: bool = True   # reformulation Haiku, fusionnée avec la question
 
     redis_url: str | None = None
 

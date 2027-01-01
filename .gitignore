@@ -56,7 +56,7 @@ backend/data/chroma_bench/
 # sorties d'exécution
 logs/
 backend/data/attestation.txt
-docs/.Rhistory
+.Rhistory
 
 # reference / legacy (not typechecked — see tsconfig exclude)
 archive/

@@ -20,12 +20,23 @@
 #                (« L a  C S S » au lieu de « La CSS »). Ne pas l'activer sur les
 #                PDF multi-colonnes : layout y mélange les colonnes.
 #
-# Le fichier physique trouvé sous corpus/pdfs/ qui n'est pas listé ici est ingéré
-# avec un libellé par défaut basé sur son nom (et un avertissement à l'ingestion).
+#   premier_texte_seulement : true quand le numéro du JO publie d'autres actes après
+#                le code (décret de promulgation, loi sans rapport). Tout ce qui suit
+#                le retour à « Article 1er » est écarté, sinon il serait cité à tort.
+#
+# Trois sections :
+#   files      : textes retenus. SEULS ces fichiers sont ingérés.
+#   en_attente : textes utiles, pas encore indexés (`motif` dit pourquoi).
+#   ecartes    : fichiers à ne pas indexer (`motif` dit pourquoi).
+# Un PDF présent dans le dossier mais absent d'ici n'est pas ingéré ; il est signalé
+# par un avertissement à l'ingestion.
 
 files:
-  code-travail-2021.pdf:
+  # Version du JO n° 163 Bis du 18 mai 2022, qui demande de retirer celle du JO n° 139
+  # (code-travail-2021.pdf, voir `ecartes`). Même loi, mêmes numéros d'articles.
+  "Code_du_travail_2021_(1).pdf":
     slug: "code-travail-2021"
+    premier_texte_seulement: true
     source_code: "JOG"
     type: "loi"
     domaine: "travail"
@@ -36,7 +47,8 @@ files:
     reference: "Loi n° 022/2021 du 19 novembre 2021"
     source: "https://journal-officiel.ga/"
 
-  # Code Général des Impôts de 2009
+  # Texte de 2009 consolidé jusqu'à la loi de finances 2025 : `date` et `reference`
+  # désignent la loi d'origine, pas l'état du texte (libellé à revoir).
   code-general-impots-2009.pdf:
     slug: "code-general-impots-2009"
     source_code: "JOG"
@@ -49,7 +61,6 @@ files:
     reference: "Loi n°027/2008 du 22 janvier 2009"
     # PDF à texte espacé caractère par caractère → extraction layout (cf. en-tête).
     extraction_mode: "layout"
-    #duplicate_of: "code-travail-2021.pdf"
 
   code-douane.pdf:
     slug: "code-douane"
@@ -61,10 +72,10 @@ files:
     autorite: "CEMAC"
     date: null
     reference: null
-    #duplicate_of: "code-travail-2021.pdf"
 
   code-hydrocarbures-2019.pdf:
     slug: "code-hydrocarbures-2019"
+    premier_texte_seulement: true
     source_code: "JOG"
     type: "loi"
     domaine: "hydrocarbures"
@@ -89,8 +100,9 @@ files:
     source: "https://journal-officiel.ga/"
 
    
-  code-sante-2026.pdf:
+  CODE_DE_LA_SANTE.pdf:
     slug: "code-sante-2026"
+    premier_texte_seulement: true
     source_code: "JOG"
     type: "loi"
     domaine: "sante"
@@ -101,6 +113,10 @@ files:
     reference: "Loi n°030/2025 du 05 janvier 2026 portant Code de la Santé en République Gabonaise"
     source: "https://journal-officiel.ga/"
 
+  # Le PDF contient trois ordonnances : réseaux sociaux (art. 1 à 55), modification de
+  # la loi n° 019/2016 (Code de la communication), modification de la loi n° 014/2023
+  # (Haute Autorité de la Communication). Il ne contient PAS le Code complet, alors
+  # que tout est cité « Code de la communication » (à séparer).
   code-communication-2026.pdf:
     slug: "code-communication-2026"
     source_code: "JOG"
@@ -112,3 +128,39 @@ files:
     date: "2026-04-15"
     reference: "Ordonnance n°0012/PR/2026 du 15 avril 2026 portant Code de la Communication en République Gabonaise"
     source: "https://journal-officiel.ga/"
+
+en_attente:
+  code-de-la-nationalite.pdf:
+    titre: "Code de la nationalité"
+    reference: "Loi n° 37-1998"
+    motif: "nouvelle matière : refus hors périmètre à ouvrir d'abord"
+  code-fonction-publique.pdf:
+    titre: "Statut général de la fonction publique"
+    reference: "Loi promulguée le 4 février 2005 (numéro absent du PDF)"
+    motif: "nouvelle matière ; numéro et vigueur du texte à confirmer"
+  code-de-aviation-civile.pdf:
+    titre: "Code de l'aviation civile"
+    reference: "Loi n° 023/2016 du 29 décembre 2016"
+    motif: "nouvelle matière : refus hors périmètre à ouvrir d'abord"
+  code-protection-sociale.pdf:
+    titre: "Code de la protection sociale"
+    reference: "Loi n° 028/2016"
+    motif: "document scanné : reconnaissance de texte nécessaire"
+  Loi-N-009-2024_du-04-08-2024portant-ratification-de-lordonnance-n0012-PR-2024_du_26-fvrier-2024.pdf:
+    motif: "document scanné (1 page) : reconnaissance de texte nécessaire"
+
+ecartes:
+  code-travail-2021.pdf:
+    motif: "version du JO n° 139, retirée par le JO n° 163 Bis du 18 mai 2022"
+  Code-civil-1ere-partie-bis.pdf:
+    motif: "loi modificative n° 014/2014, pas le Code civil complet"
+  Code-civil-1ere_partie.pdf:
+    motif: "loi modificative n° 009/2010, pas le Code civil complet"
+  code-civil-1ere-partie-(adoption).pdf:
+    motif: "loi modificative n° 003/2017, pas le Code civil complet"
+  code-civi-2eme-partie-(adoption).pdf:
+    motif: "loi modificative n° 002/2015 scannée, pas le Code civil complet"
+  code-penal.pdf:
+    motif: "loi modificative n° 005/2021 scannée, pas le Code pénal complet"
+  Guide_social_20130419.pdf:
+    motif: "guide de 2013, antérieur au Code du travail de 2021 ; pas un texte de loi"

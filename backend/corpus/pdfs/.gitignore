@@ -1,2 +1,2 @@
 # Les PDF du corpus sont versionnés pour permettre l'ingestion sur Render.
-# Voir docs/ingestion-pdf-guide.md. Si le repo devient trop lourd, migrer vers Git LFS.
+# Voir docs/ajouter-un-texte.md. Si le repo devient trop lourd, migrer vers Git LFS.

@@ -3,9 +3,10 @@
 
 Pipeline par fichier :
   1. Lecture bytes ; hash SHA256 pour dédupliquer même si le fichier est renommé.
-  2. Lecture des métadonnées dans corpus/pdfs/manifest.yaml (clé = nom de fichier).
+  2. Seuls les PDF déclarés sous `files` dans corpus/pdfs/manifest.yaml sont ingérés ;
+     leurs métadonnées en viennent (clé = chemin relatif du fichier).
   3. Extraction pypdf + reconstitution du flux texte + split par « Article N ».
-  4. Chunks ≤ 1500 caractères, citation reconstruite « Code du travail — Article 12 ».
+  4. Un extrait par article, ou plusieurs passages s'il est long ; citation reconstruite « Code du travail — Article 12 ».
   5. Suppression idempotente des anciens chunks de la même source (source_key).
 
 Usage : cd backend && PYTHONPATH=. python3 scripts/ingest_pdfs.py
@@ -19,8 +20,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -29,6 +28,8 @@ import chromadb  # noqa: E402
 import json  # noqa: E402
 
 from src.config import get_settings  # noqa: E402
+from src.rag.chunking import passages_for  # noqa: E402
+from src.rag.corpus_manifest import select_pdfs  # noqa: E402
 from src.rag.embedding import make_embedding_function  # noqa: E402
 from src.rag.pdf_parser import chunks_from_pdf, parse_pdf_articles  # noqa: E402
 
@@ -46,17 +47,6 @@ def _file_hash(path: Path) -> str:
 
 def _source_key(rel_posix: str) -> str:
     return hashlib.sha256(rel_posix.encode("utf-8")).hexdigest()[:32]
-
-
-def _load_manifest(base: Path) -> dict[str, dict[str, Any]]:
-    path = base / "manifest.yaml"
-    if not path.is_file():
-        return {}
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    files = raw.get("files") if isinstance(raw, dict) else None
-    if not isinstance(files, dict):
-        return {}
-    return {str(k): (v if isinstance(v, dict) else {}) for k, v in files.items()}
 
 
 def _citation_for(meta: dict[str, Any], numero: str | None, default_label: str) -> str:
@@ -106,7 +96,6 @@ def _meta_payload(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ingère les PDF du corpus dans Chroma (article-aware).")
     parser.add_argument("--dir", type=Path, default=ROOT / "corpus" / "pdfs", help="Dossier racine des PDF (récursif)")
-    parser.add_argument("--max-chars", type=int, default=1500, help="Taille max d'un chunk avant subdivision")
     parser.add_argument("--skip-duplicates", action="store_true", help="Sauter les PDFs marqués duplicate_of dans le manifest")
     parser.add_argument(
         "--reset-collection", action="store_true",
@@ -125,6 +114,12 @@ def main() -> None:
         logger.error("dossier introuvable: %s", base)
         sys.exit(1)
 
+    # Avant toute suppression : --reset-collection ne doit pas vider l'index pour rien.
+    pdfs = select_pdfs(base)
+    if not pdfs:
+        logger.warning("aucun PDF déclaré dans %s/manifest.yaml", base)
+        return
+
     s = get_settings()
     ef = make_embedding_function(s.chroma_embedding_model)
     client = chromadb.PersistentClient(path=s.chroma_path)
@@ -140,20 +135,13 @@ def main() -> None:
         metadata={"hnsw:space": "cosine"},
     )
 
-    manifest = _load_manifest(base)
-    pdfs = sorted(base.rglob("*.pdf"))
-    if not pdfs:
-        logger.info("aucun PDF sous %s", base)
-        return
-
     seen_hashes: dict[str, str] = {}  # sha256 -> premier relpath rencontré
     total_chunks = 0
     skipped = 0
     article_rows: list[dict[str, Any]] = []
 
-    for pdf_path in pdfs:
-        rel = pdf_path.relative_to(base).as_posix()
-        file_meta = manifest.get(rel, {}) or manifest.get(pdf_path.name, {}) or {}
+    for pdf in pdfs:
+        pdf_path, rel, file_meta = pdf.path, pdf.rel, pdf.meta
 
         if args.skip_duplicates and file_meta.get("duplicate_of"):
             logger.info("skip duplicate_of=%s : %s", file_meta["duplicate_of"], rel)
@@ -174,23 +162,16 @@ def main() -> None:
             continue
 
         try:
-            # T2.1 : un Chunk = un article entier. Les articles longs ne sont plus
-            # subdivisés ; le modèle d'embedding tronque éventuellement à sa
-            # fenêtre mais Chroma retourne le document complet.
             # extraction_mode : "layout" pour les PDF à texte espacé (manifest), sinon "plain".
-            extraction_mode = str(file_meta.get("extraction_mode") or "plain")
-            # `one_per_article=True` : un chunk = un article entier, même long.
-            #
-            # MESURÉ (étape 11 de evals/history.md) : scinder les 8 articles de
-            # définitions (jusqu'à 21 196 car.) ramène bien le plus gros chunk à
-            # 1 528 car., mais DÉGRADE le Recall@5 de 0.448 à 0.362 (-19 %). Les
-            # 341 sous-chunks créés sont denses en vocabulaire juridique et
-            # saturent le top-5, évinçant les articles courts et précis qui
-            # étaient les bonnes réponses. On échangerait de la précision contre
-            # du volume. Ne pas repasser à False sans re-mesurer.
-            chunks = chunks_from_pdf(
-                data, max_chars=args.max_chars, one_per_article=True, extraction_mode=extraction_mode
-            )
+            # premier_texte_seulement : écarte les autres actes publiés au même numéro du JO.
+            options = {
+                "extraction_mode": str(file_meta.get("extraction_mode") or "plain"),
+                "first_text_only": bool(file_meta.get("premier_texte_seulement")),
+            }
+            # Un Chunk = un article. Les articles longs sont indexés en plusieurs passages
+            # (passages_for), mais le retriever n'en garde qu'un par article : sans ce
+            # regroupement, les passages saturent le top 5 (étape 11 de evals/history.md).
+            chunks = chunks_from_pdf(data, one_per_article=True, **options)
         except Exception as e:
             logger.warning("parsing PDF échoué %s: %s", rel, e)
             continue
@@ -199,21 +180,22 @@ def main() -> None:
             logger.warning("pas de texte exploitable: %s", rel)
             continue
 
-        skey = _source_key(rel)
-        try:
-            col.delete(where={"source_key": skey})
-        except Exception as e:
-            logger.warning("delete Chroma (source_key=%s): %s", skey, e)
-
         # text_id = slug du texte (utilisé pour le permalien /textes/<source>/<slug>
         # côté front et pour le upsert SQL côté table `articles`).
         text_id = str(file_meta.get("slug") or pdf_path.stem)
+        skey = _source_key(rel)
+        # Le slug en plus du source_key : quand un texte change de fichier (nouvelle
+        # version publiée au JO), les extraits de l'ancien PDF doivent disparaître.
+        try:
+            col.delete(where={"$or": [{"source_key": skey}, {"text_id": text_id}]})
+        except Exception as e:
+            logger.warning("delete Chroma (source_key=%s): %s", skey, e)
+
         default_label = file_meta.get("code") or file_meta.get("titre") or pdf_path.stem
         ids: list[str] = []
         docs: list[str] = []
         metas: list[dict[str, Any]] = []
         for i, ch in enumerate(chunks):
-            citation = _citation_for(file_meta, ch.numero_article, str(default_label))
             meta = _meta_payload(
                 file_meta,
                 {"numero_article": ch.numero_article, "titre_section": ch.titre_section},
@@ -221,29 +203,33 @@ def main() -> None:
                 source_filename=pdf_path.name,
                 text_id=text_id,
             )
-            meta["citation"] = citation
+            meta["citation"] = _citation_for(file_meta, ch.numero_article, str(default_label))
             meta["sha256"] = digest[:16]
-            # ID Chroma stable par article + position : la position garantit l'unicité quand
-            # un PDF restart la numérotation dans une annexe (cas du Code du travail).
+            # `segment` identifie l'article dans le fichier : le numéro ne suffit pas,
+            # plusieurs livres du CGI réutilisent les mêmes.
+            meta["segment"] = i
+            # La position garantit l'unicité de l'ID quand la numérotation recommence.
             stable_id = (
                 f"corpus-pdf:{skey}:art:{ch.numero_article}:p{i}"
                 if ch.numero_article
                 else f"corpus-pdf:{skey}:{i}"
             )
-            ids.append(stable_id)
-            docs.append(ch.text)
-            metas.append(meta)
+            passages = passages_for(ch)
+            for part, passage in enumerate(passages):
+                ids.append(f"{stable_id}:{part}" if part else stable_id)
+                docs.append(passage)
+                metas.append({**meta, "part": part, "parts": len(passages)})
 
         col.add(ids=ids, documents=docs, metadatas=metas)
         articles = len({m["numero_article"] for m in metas if m.get("numero_article")})
-        total_chunks += len(chunks)
-        logger.info("ingéré %s : %d chunks · %d articles distincts (1 embedding par article)", rel, len(chunks), articles)
+        total_chunks += len(docs)
+        logger.info("ingéré %s : %d passages · %d articles distincts", rel, len(docs), articles)
 
         # Génération du JSONL d'articles entiers pour la table SQL `articles`.
         # On re-parse via parse_pdf_articles pour obtenir un ArticleSegment par article complet,
         # indépendamment du sous-chunking utilisé pour le RAG.
         try:
-            article_segments = parse_pdf_articles(data, extraction_mode=extraction_mode)
+            article_segments = parse_pdf_articles(data, **options)
         except Exception as e:
             logger.warning("parse_pdf_articles échoué pour %s: %s", rel, e)
             article_segments = []

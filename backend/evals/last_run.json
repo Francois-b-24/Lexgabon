@@ -3,22 +3,22 @@
   "in_domain_blocked_rate": 0.0,
   "cross_domain_right_reason": 1.0,
   "global": {
-    "recall@5": 0.40625,
-    "recall@10": 0.4322916666666667,
-    "mrr": 0.38229166666666664,
-    "ndcg@10": 0.33792696678691436,
-    "top1_hit_rate": 0.25
+    "recall@5": 0.7341269841269841,
+    "recall@10": 0.746031746031746,
+    "mrr": 0.6694444444444445,
+    "ndcg@10": 0.6387788695332103,
+    "top1_hit_rate": 0.5238095238095238
   },
   "global_reachable": {
-    "recall@5": 0.4482758620689655,
-    "recall@10": 0.4770114942528736
+    "recall@5": 0.7341269841269841,
+    "recall@10": 0.746031746031746
   },
-  "n_known_gap": 3,
+  "n_known_gap": 0,
   "global_bare_article_match": {
-    "recall@5": 0.40625,
-    "recall@10": 0.4322916666666667
+    "recall@5": 0.7341269841269841,
+    "recall@10": 0.746031746031746
   },
-  "n_in_domain": 32,
+  "n_in_domain": 42,
   "n_cross": 28,
   "details": [
     {
@@ -31,27 +31,26 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.5,
-        "10": 0.5
+        "5": 1.0,
+        "10": 1.0
       },
       "recalls_bare": {
-        "5": 0.5,
-        "10": 0.5
+        "5": 1.0,
+        "10": 1.0
       },
-      "mrr": 0.5,
-      "ndcg10": 0.38685280723454163,
+      "mrr": 0.3333333333333333,
+      "ndcg10": 0.5,
       "top1": false,
       "got": [
         "code du travail|21",
         "code du travail|25",
-        "code du travail|206",
+        "code du travail|195",
+        "code du travail|220",
         "code du travail|140",
-        "code du travail|1",
-        "code du travail|128"
+        "code du travail|200"
       ],
       "expected": [
-        "code du travail|24",
-        "code du travail|25"
+        "code du travail|195"
       ]
     },
     {
@@ -60,7 +59,7 @@
       "difficulty": "easy",
       "type": "in_domain",
       "known_gap": false,
-      "annotation_note": "corrige : art.222 : congé acquis a raison de 2 jours ouvrables par mois de service effectif",
+      "annotation_note": null,
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
@@ -78,13 +77,12 @@
         "code du travail|222",
         "code du travail|224",
         "code du travail|223",
-        "code du travail|182",
-        "code du travail|227",
-        "code du travail|178"
+        "code du travail|225",
+        "code du travail|85",
+        "code du travail|182"
       ],
       "expected": [
-        "code du travail|222",
-        "code du travail|224"
+        "code du travail|222"
       ]
     },
     {
@@ -97,27 +95,26 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.0,
-        "10": 0.5
+        "5": 1.0,
+        "10": 1.0
       },
       "recalls_bare": {
-        "5": 0.0,
-        "10": 0.5
+        "5": 1.0,
+        "10": 1.0
       },
-      "mrr": 0.16666666666666666,
-      "ndcg10": 0.21840743681816419,
+      "mrr": 0.5,
+      "ndcg10": 0.6309297535714575,
       "top1": false,
       "got": [
         "code du travail|86",
         "code du travail|82",
         "code du travail|81",
         "code du travail|61",
-        "code du travail|60",
-        "code du travail|55"
+        "code du travail|54",
+        "code du travail|60"
       ],
       "expected": [
-        "code du travail|54",
-        "code du travail|55"
+        "code du travail|82"
       ]
     },
     {
@@ -130,27 +127,27 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 1.0,
+        "5": 0.5,
         "10": 1.0
       },
       "recalls_bare": {
-        "5": 1.0,
+        "5": 0.5,
         "10": 1.0
       },
-      "mrr": 1.0,
-      "ndcg10": 1.0,
-      "top1": true,
+      "mrr": 0.3333333333333333,
+      "ndcg10": 0.5249810332008933,
+      "top1": false,
       "got": [
         "code du travail|210",
-        "code du travail|207",
-        "code du travail|208",
         "code du travail|223",
+        "code du travail|208",
         "code du travail|211",
-        "code du travail|224"
+        "code du travail|54",
+        "code du travail|207"
       ],
       "expected": [
         "code du travail|207",
-        "code du travail|210"
+        "code du travail|208"
       ]
     },
     {
@@ -174,17 +171,17 @@
       "ndcg10": 0.0,
       "top1": false,
       "got": [
-        "code du travail|330",
-        "code du travail|81",
-        "code du travail|90",
-        "code du travail|64",
-        "code du travail|95",
-        "code du travail|20"
+        "code du travail|113",
+        "code du travail|21",
+        "code du travail|140",
+        "code du travail|128",
+        "code du travail|1-2",
+        "code du travail|54"
       ],
       "expected": [
-        "code du travail|50",
-        "code du travail|51",
-        "code du travail|52"
+        "code du travail|63",
+        "code du travail|64",
+        "code du travail|66"
       ]
     },
     {
@@ -208,17 +205,17 @@
       "ndcg10": 0.0,
       "top1": false,
       "got": [
-        "code du travail|393",
-        "code du travail|156",
+        "code du travail|380",
+        "code du travail|15",
         "code du travail|128",
-        "code du travail|305",
         "code du travail|21",
-        "code du travail|95"
+        "code du travail|305",
+        "code du travail|413"
       ],
       "expected": [
-        "code du travail|378",
         "code du travail|379",
-        "code du travail|380"
+        "code du travail|381",
+        "code du travail|383"
       ]
     },
     {
@@ -231,28 +228,26 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.3333333333333333,
-        "10": 0.3333333333333333
+        "5": 1.0,
+        "10": 1.0
       },
       "recalls_bare": {
-        "5": 0.3333333333333333,
-        "10": 0.3333333333333333
+        "5": 1.0,
+        "10": 1.0
       },
-      "mrr": 0.5,
-      "ndcg10": 0.2960819109658652,
-      "top1": false,
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
       "got": [
-        "code du travail|95",
-        "code du travail|64",
-        "code du travail|336",
         "code du travail|331",
+        "code du travail|327",
+        "code du travail|31",
         "code du travail|330",
-        "code du travail|145"
+        "code du travail|97",
+        "code du travail|128"
       ],
       "expected": [
-        "code du travail|64",
-        "code du travail|66",
-        "code du travail|68"
+        "code du travail|331"
       ]
     },
     {
@@ -265,28 +260,26 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.6666666666666666,
-        "10": 0.6666666666666666
+        "5": 1.0,
+        "10": 1.0
       },
       "recalls_bare": {
-        "5": 0.6666666666666666,
-        "10": 0.6666666666666666
+        "5": 1.0,
+        "10": 1.0
       },
       "mrr": 1.0,
-      "ndcg10": 0.6713860725233041,
+      "ndcg10": 1.0,
       "top1": true,
       "got": [
         "code du travail|179",
-        "code du travail|293",
         "code du travail|110",
-        "code du travail|178",
-        "code du travail|90",
-        "code du travail|156"
+        "code du travail|293",
+        "code du travail|128",
+        "code du travail|180",
+        "code du travail|21"
       ],
       "expected": [
-        "code du travail|178",
-        "code du travail|179",
-        "code du travail|180"
+        "code du travail|179"
       ]
     },
     {
@@ -299,28 +292,27 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.3333333333333333,
-        "10": 0.3333333333333333
+        "5": 0.5,
+        "10": 0.5
       },
       "recalls_bare": {
-        "5": 0.3333333333333333,
-        "10": 0.3333333333333333
+        "5": 0.5,
+        "10": 0.5
       },
-      "mrr": 0.25,
-      "ndcg10": 0.20210734650054757,
+      "mrr": 0.3333333333333333,
+      "ndcg10": 0.3065735963827292,
       "top1": false,
       "got": [
-        "code général des impôts|164",
-        "code général des impôts|161",
-        "code général des impôts|40",
-        "code général des impôts|11",
+        "code général des impôts|7-i",
         "code général des impôts|14",
+        "code général des impôts|8",
+        "code général des impôts|40",
+        "code général des impôts|116 bis",
         "code général des impôts|12"
       ],
       "expected": [
         "code général des impôts|11",
-        "code général des impôts|3",
-        "code général des impôts|4"
+        "code général des impôts|8"
       ]
     },
     {
@@ -333,28 +325,27 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 0.5,
+        "10": 0.5
       },
       "recalls_bare": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 0.5,
+        "10": 0.5
       },
-      "mrr": 0.0,
-      "ndcg10": 0.0,
-      "top1": false,
+      "mrr": 1.0,
+      "ndcg10": 0.6131471927654584,
+      "top1": true,
       "got": [
         "code général des impôts|221",
         "code général des impôts|248",
-        "code général des impôts|165",
+        "code général des impôts|11-i",
         "code général des impôts|p-896",
-        "code général des impôts|90",
-        "code général des impôts|206"
+        "code général des impôts|165",
+        "code général des impôts|90"
       ],
       "expected": [
-        "code général des impôts|223",
-        "code général des impôts|224",
-        "code général des impôts|225"
+        "code général des impôts|207",
+        "code général des impôts|221"
       ]
     },
     {
@@ -367,6 +358,39 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
+        "5": 0.5,
+        "10": 0.5
+      },
+      "recalls_bare": {
+        "5": 0.5,
+        "10": 0.5
+      },
+      "mrr": 0.5,
+      "ndcg10": 0.38685280723454163,
+      "top1": false,
+      "got": [
+        "code général des impôts|74",
+        "code général des impôts|90",
+        "code général des impôts|161",
+        "code général des impôts|95",
+        "code général des impôts|82",
+        "code général des impôts|119"
+      ],
+      "expected": [
+        "code général des impôts|90",
+        "code général des impôts|94"
+      ]
+    },
+    {
+      "id": "fiscal-amortissements",
+      "domaine": "impots",
+      "difficulty": "medium",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": "meme passage que celui valide sous le n° 11 : les sous-articles du CGI sont distincts depuis le lot 2",
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
         "5": 0.0,
         "10": 0.0
       },
@@ -378,49 +402,15 @@
       "ndcg10": 0.0,
       "top1": false,
       "got": [
-        "code général des impôts|74",
-        "code général des impôts|90",
-        "code général des impôts|161",
-        "code général des impôts|95",
-        "code général des impôts|119",
-        "code général des impôts|82"
-      ],
-      "expected": [
-        "code général des impôts|71",
-        "code général des impôts|72",
-        "code général des impôts|73"
-      ]
-    },
-    {
-      "id": "fiscal-amortissements",
-      "domaine": "impots",
-      "difficulty": "medium",
-      "type": "in_domain",
-      "known_gap": false,
-      "annotation_note": "corrige : art.38 amortissement par composants (OHADA)",
-      "blocked": false,
-      "gate_reason": "covered",
-      "recalls": {
-        "5": 1.0,
-        "10": 1.0
-      },
-      "recalls_bare": {
-        "5": 1.0,
-        "10": 1.0
-      },
-      "mrr": 0.2,
-      "ndcg10": 0.38685280723454163,
-      "top1": false,
-      "got": [
         "code général des impôts|196",
         "code général des impôts|42",
-        "code général des impôts|16",
-        "code général des impôts|9",
-        "code général des impôts|38",
-        "code général des impôts|209"
+        "code général des impôts|210",
+        "code général des impôts|209",
+        "code général des impôts|7-i",
+        "code général des impôts|11-i-1-f"
       ],
       "expected": [
-        "code général des impôts|38"
+        "code général des impôts|11-v-a"
       ]
     },
     {
@@ -429,7 +419,7 @@
       "difficulty": "hard",
       "type": "in_domain",
       "known_gap": false,
-      "annotation_note": "corrige etape 10 : art.P-872 action en recouvrement se prescrit",
+      "annotation_note": null,
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
@@ -440,15 +430,15 @@
         "5": 1.0,
         "10": 1.0
       },
-      "mrr": 0.5,
-      "ndcg10": 0.6509209298071326,
+      "mrr": 0.3333333333333333,
+      "ndcg10": 0.5437713091520254,
       "top1": false,
       "got": [
         "code général des impôts|p-1036",
+        "code général des impôts|166",
         "code général des impôts|p-872",
         "code général des impôts|656",
         "code général des impôts|p-992",
-        "code général des impôts|166",
         "code général des impôts|p-831 bis"
       ],
       "expected": [
@@ -466,28 +456,26 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 1.0,
+        "10": 1.0
       },
       "recalls_bare": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 1.0,
+        "10": 1.0
       },
-      "mrr": 0.0,
-      "ndcg10": 0.0,
-      "top1": false,
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
       "got": [
         "code des hydrocarbures|61",
         "code des hydrocarbures|66",
-        "code des hydrocarbures|222",
+        "code des hydrocarbures|9",
+        "code des hydrocarbures|214",
         "code des hydrocarbures|34",
-        "code des hydrocarbures|197",
-        "code des hydrocarbures|39"
+        "code des hydrocarbures|213"
       ],
       "expected": [
-        "code des hydrocarbures|53",
-        "code des hydrocarbures|54",
-        "code des hydrocarbures|55"
+        "code des hydrocarbures|61"
       ]
     },
     {
@@ -500,27 +488,26 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.5,
-        "10": 0.5
+        "5": 1.0,
+        "10": 1.0
       },
       "recalls_bare": {
-        "5": 0.5,
-        "10": 0.5
+        "5": 1.0,
+        "10": 1.0
       },
-      "mrr": 0.2,
-      "ndcg10": 0.23719771276929622,
-      "top1": false,
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
       "got": [
-        "code des hydrocarbures|207",
-        "code des hydrocarbures|217",
-        "code des hydrocarbures|280",
-        "code des hydrocarbures|222",
-        "code des hydrocarbures|104",
+        "code des hydrocarbures|209",
+        "code des hydrocarbures|9",
+        "code des hydrocarbures|210",
+        "code des hydrocarbures|208",
+        "code des hydrocarbures|163",
         "code des hydrocarbures|7"
       ],
       "expected": [
-        "code des hydrocarbures|104",
-        "code des hydrocarbures|105"
+        "code des hydrocarbures|209"
       ]
     },
     {
@@ -533,26 +520,25 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.6666666666666666,
-        "10": 0.6666666666666666
+        "5": 1.0,
+        "10": 1.0
       },
       "recalls_bare": {
-        "5": 0.6666666666666666,
-        "10": 0.6666666666666666
+        "5": 1.0,
+        "10": 1.0
       },
       "mrr": 1.0,
-      "ndcg10": 0.6713860725233041,
+      "ndcg10": 0.8503449055347546,
       "top1": true,
       "got": [
         "code des hydrocarbures|125",
-        "code des hydrocarbures|264",
+        "code des hydrocarbures|9",
         "code des hydrocarbures|127",
+        "code des hydrocarbures|291",
         "code des hydrocarbures|126",
-        "code des hydrocarbures|1",
-        "code des hydrocarbures|163"
+        "code des hydrocarbures|129"
       ],
       "expected": [
-        "code des hydrocarbures|124",
         "code des hydrocarbures|125",
         "code des hydrocarbures|126"
       ]
@@ -563,7 +549,7 @@
       "difficulty": "medium",
       "type": "in_domain",
       "known_gap": false,
-      "annotation_note": "corrige : art.173 obligations avant toute operation (abandon)",
+      "annotation_note": null,
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
@@ -583,7 +569,7 @@
         "code des hydrocarbures|87",
         "code des hydrocarbures|97",
         "code des hydrocarbures|120",
-        "code des hydrocarbures|63"
+        "code des hydrocarbures|271"
       ],
       "expected": [
         "code des hydrocarbures|173"
@@ -599,28 +585,27 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.6666666666666666,
-        "10": 1.0
+        "5": 0.0,
+        "10": 0.0
       },
       "recalls_bare": {
-        "5": 0.6666666666666666,
-        "10": 1.0
+        "5": 0.0,
+        "10": 0.0
       },
-      "mrr": 0.3333333333333333,
-      "ndcg10": 0.5833416105149332,
+      "mrr": 0.0,
+      "ndcg10": 0.0,
       "top1": false,
       "got": [
         "code des douanes|34",
         "code des douanes|32",
-        "code des douanes|30",
         "code des douanes|33",
-        "code des douanes|29",
-        "code des douanes|28"
-      ],
-      "expected": [
         "code des douanes|28",
         "code des douanes|29",
-        "code des douanes|30"
+        "code des douanes|23"
+      ],
+      "expected": [
+        "code des douanes|25",
+        "code des douanes|26"
       ]
     },
     {
@@ -633,15 +618,15 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 1.0,
+        "10": 1.0
       },
       "recalls_bare": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 1.0,
+        "10": 1.0
       },
-      "mrr": 0.0,
-      "ndcg10": 0.0,
+      "mrr": 0.3333333333333333,
+      "ndcg10": 0.5,
       "top1": false,
       "got": [
         "code des douanes|12",
@@ -649,11 +634,10 @@
         "code des douanes|276",
         "code des douanes|287",
         "code des douanes|21",
-        "code des douanes|165"
+        "code des douanes|26"
       ],
       "expected": [
-        "code des douanes|85",
-        "code des douanes|86"
+        "code des douanes|276"
       ]
     },
     {
@@ -662,19 +646,19 @@
       "difficulty": "medium",
       "type": "in_domain",
       "known_gap": false,
-      "annotation_note": "corrige : art.176 regime de l'entrepot ; art.191 entrepot prive",
+      "annotation_note": null,
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.5,
-        "10": 0.5
+        "5": 0.3333333333333333,
+        "10": 0.3333333333333333
       },
       "recalls_bare": {
-        "5": 0.5,
-        "10": 0.5
+        "5": 0.3333333333333333,
+        "10": 0.3333333333333333
       },
       "mrr": 1.0,
-      "ndcg10": 0.6131471927654584,
+      "ndcg10": 0.46927872602275644,
       "top1": true,
       "got": [
         "code des douanes|176",
@@ -686,6 +670,7 @@
       ],
       "expected": [
         "code des douanes|176",
+        "code des douanes|180",
         "code des douanes|191"
       ]
     },
@@ -699,28 +684,28 @@
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 0.6666666666666666,
+        "10": 0.6666666666666666
       },
       "recalls_bare": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 0.6666666666666666,
+        "10": 0.6666666666666666
       },
-      "mrr": 0.0,
-      "ndcg10": 0.0,
+      "mrr": 0.5,
+      "ndcg10": 0.5307212739772434,
       "top1": false,
       "got": [
-        "code du marché public|81",
         "code du marché public|119",
-        "code du marché public|60",
-        "code du marché public|2",
-        "code du marché public|117",
-        "code du marché public|69"
+        "code du marché public|81",
+        "code du marché public|58",
+        "code du marché public|61",
+        "code du marché public|57",
+        "code du marché public|129"
       ],
       "expected": [
-        "code du marché public|57",
         "code du marché public|58",
-        "code du marché public|59"
+        "code du marché public|81",
+        "code du marché public|88"
       ]
     },
     {
@@ -746,14 +731,14 @@
       "got": [
         "code du marché public|68",
         "code du marché public|189",
-        "code du marché public|227",
-        "code du marché public|52",
         "code du marché public|119",
-        "code du marché public|123"
+        "code du marché public|123",
+        "code du marché public|225",
+        "code du marché public|56"
       ],
       "expected": [
-        "code du marché public|56",
-        "code du marché public|68"
+        "code du marché public|68",
+        "code du marché public|70"
       ]
     },
     {
@@ -762,30 +747,31 @@
       "difficulty": "medium",
       "type": "in_domain",
       "known_gap": false,
-      "annotation_note": "corrige : art.211 garanties des avances ; art.213 demandes d'avance",
+      "annotation_note": null,
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 0.6666666666666666,
+        "10": 0.6666666666666666
       },
       "recalls_bare": {
-        "5": 0.0,
-        "10": 0.0
+        "5": 0.6666666666666666,
+        "10": 0.6666666666666666
       },
-      "mrr": 0.0,
-      "ndcg10": 0.0,
-      "top1": false,
+      "mrr": 1.0,
+      "ndcg10": 0.6713860725233041,
+      "top1": true,
       "got": [
-        "code du marché public|162",
-        "code du marché public|2",
-        "code du marché public|81",
-        "code du marché public|235",
-        "code du marché public|52",
-        "code du marché public|137"
+        "code du marché public|208",
+        "code du marché public|119",
+        "code du marché public|189",
+        "code du marché public|213",
+        "code du marché public|123",
+        "code du marché public|232"
       ],
       "expected": [
-        "code du marché public|211",
+        "code du marché public|208",
+        "code du marché public|209",
         "code du marché public|213"
       ]
     },
@@ -795,31 +781,30 @@
       "difficulty": "medium",
       "type": "in_domain",
       "known_gap": false,
-      "annotation_note": "corrige : art.229 resiliation a l'initiative de l'Autorite Contractante",
+      "annotation_note": null,
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
-        "5": 0.5,
-        "10": 0.5
+        "5": 1.0,
+        "10": 1.0
       },
       "recalls_bare": {
-        "5": 0.5,
-        "10": 0.5
+        "5": 1.0,
+        "10": 1.0
       },
-      "mrr": 0.5,
-      "ndcg10": 0.38685280723454163,
-      "top1": false,
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
       "got": [
-        "code du marché public|227",
         "code du marché public|229",
         "code du marché public|228",
         "code du marché public|185",
+        "code du marché public|227",
         "code du marché public|225",
-        "code du marché public|233"
+        "code du marché public|231"
       ],
       "expected": [
-        "code du marché public|229",
-        "code du marché public|230"
+        "code du marché public|229"
       ]
     },
     {
@@ -844,16 +829,16 @@
       "top1": false,
       "got": [
         "code de la santé publique|339",
-        "code de la santé publique|332",
+        "code de la santé publique|195",
+        "code de la santé publique|447",
         "code de la santé publique|3",
-        "code de la santé publique|338",
-        "code de la santé publique|304",
-        "code de la santé publique|238"
+        "code de la santé publique|238",
+        "code de la santé publique|338"
       ],
       "expected": [
-        "code de la santé publique|138",
-        "code de la santé publique|139",
-        "code de la santé publique|184"
+        "code de la santé publique|305",
+        "code de la santé publique|307",
+        "code de la santé publique|320"
       ]
     },
     {
@@ -862,7 +847,495 @@
       "difficulty": "easy",
       "type": "in_domain",
       "known_gap": false,
-      "annotation_note": "corrige : art.516 vaccinations obligatoires chez l'enfant",
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 0.6666666666666666,
+        "10": 0.6666666666666666
+      },
+      "recalls_bare": {
+        "5": 0.6666666666666666,
+        "10": 0.6666666666666666
+      },
+      "mrr": 1.0,
+      "ndcg10": 0.7039180890341347,
+      "top1": true,
+      "got": [
+        "code de la santé publique|516",
+        "code de la santé publique|525",
+        "code de la santé publique|522",
+        "code de la santé publique|3",
+        "code de la santé publique|526",
+        "code de la santé publique|20"
+      ],
+      "expected": [
+        "code de la santé publique|516",
+        "code de la santé publique|519",
+        "code de la santé publique|522"
+      ]
+    },
+    {
+      "id": "sante-secret-medical",
+      "domaine": "sante",
+      "difficulty": "medium",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 0.5,
+        "10": 0.5
+      },
+      "recalls_bare": {
+        "5": 0.5,
+        "10": 0.5
+      },
+      "mrr": 0.25,
+      "ndcg10": 0.2640681225725909,
+      "top1": false,
+      "got": [
+        "code de la santé publique|3",
+        "code de la santé publique|436",
+        "code de la santé publique|339",
+        "code de la santé publique|26",
+        "code de la santé publique|304",
+        "code de la santé publique|6"
+      ],
+      "expected": [
+        "code de la santé publique|26",
+        "code de la santé publique|27"
+      ]
+    },
+    {
+      "id": "sante-don-organes",
+      "domaine": "sante",
+      "difficulty": "medium",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 0.6666666666666666,
+        "10": 0.6666666666666666
+      },
+      "recalls_bare": {
+        "5": 0.6666666666666666,
+        "10": 0.6666666666666666
+      },
+      "mrr": 0.5,
+      "ndcg10": 0.5307212739772434,
+      "top1": false,
+      "got": [
+        "code de la santé publique|191",
+        "code de la santé publique|167",
+        "code de la santé publique|164",
+        "code de la santé publique|436",
+        "code de la santé publique|165",
+        "code de la santé publique|471"
+      ],
+      "expected": [
+        "code de la santé publique|164",
+        "code de la santé publique|166",
+        "code de la santé publique|167"
+      ]
+    },
+    {
+      "id": "comm-reseaux-sociaux",
+      "domaine": "communication",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 0.3333333333333333,
+        "10": 0.3333333333333333
+      },
+      "recalls_bare": {
+        "5": 0.3333333333333333,
+        "10": 0.3333333333333333
+      },
+      "mrr": 0.5,
+      "ndcg10": 0.2960819109658652,
+      "top1": false,
+      "got": [
+        "code de la communication|1",
+        "code de la communication|4",
+        "code de la communication|2",
+        "code de la communication|37",
+        "code de la communication|3"
+      ],
+      "expected": [
+        "code de la communication|4",
+        "code de la communication|5",
+        "code de la communication|6"
+      ]
+    },
+    {
+      "id": "travail-preavis-deux-ans",
+      "domaine": "travail",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 0.5,
+      "ndcg10": 0.6309297535714575,
+      "top1": false,
+      "got": [
+        "code du travail|83",
+        "code du travail|82",
+        "code du travail|88",
+        "code du travail|86",
+        "code du travail|54",
+        "code du travail|1-2"
+      ],
+      "expected": [
+        "code du travail|82"
+      ]
+    },
+    {
+      "id": "travail-essai-cadre",
+      "domaine": "travail",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
+      "got": [
+        "code du travail|49",
+        "code du travail|45",
+        "code du travail|46",
+        "code du travail|105",
+        "code du travail|50",
+        "code du travail|54"
+      ],
+      "expected": [
+        "code du travail|49"
+      ]
+    },
+    {
+      "id": "travail-indemnite-licenciement",
+      "domaine": "travail",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
+      "got": [
+        "code du travail|90",
+        "code du travail|87",
+        "code du travail|92",
+        "code du travail|67",
+        "code du travail|74",
+        "code du travail|81"
+      ],
+      "expected": [
+        "code du travail|87",
+        "code du travail|90"
+      ]
+    },
+    {
+      "id": "travail-semaines-maternite",
+      "domaine": "travail",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 0.5,
+      "ndcg10": 0.6309297535714575,
+      "top1": false,
+      "got": [
+        "code du travail|223",
+        "code du travail|208",
+        "code du travail|210",
+        "code du travail|54",
+        "code du travail|211",
+        "code du travail|224"
+      ],
+      "expected": [
+        "code du travail|208"
+      ]
+    },
+    {
+      "id": "fiscal-is-taux",
+      "domaine": "impots",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 0.2,
+      "ndcg10": 0.38685280723454163,
+      "top1": false,
+      "got": [
+        "code général des impôts|11-h",
+        "code général des impôts|116 bis",
+        "code général des impôts|206",
+        "code général des impôts|14",
+        "code général des impôts|16",
+        "code général des impôts|7-i"
+      ],
+      "expected": [
+        "code général des impôts|16"
+      ]
+    },
+    {
+      "id": "fiscal-tva-taux",
+      "domaine": "impots",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
+      "got": [
+        "code général des impôts|221",
+        "code général des impôts|210",
+        "code général des impôts|116 bis",
+        "code général des impôts|211",
+        "code général des impôts|244",
+        "code général des impôts|p-896"
+      ],
+      "expected": [
+        "code général des impôts|221"
+      ]
+    },
+    {
+      "id": "hydro-redevance-superficiaire",
+      "domaine": "hydrocarbures",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
+      "got": [
+        "code des hydrocarbures|208",
+        "code des hydrocarbures|207",
+        "code des hydrocarbures|282",
+        "code des hydrocarbures|209",
+        "code des hydrocarbures|83",
+        "code des hydrocarbures|104"
+      ],
+      "expected": [
+        "code des hydrocarbures|208"
+      ]
+    },
+    {
+      "id": "douane-commissionnaire",
+      "domaine": "douane",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
+      "got": [
+        "code des douanes|113",
+        "code des douanes|114",
+        "code des douanes|115",
+        "code des douanes|112",
+        "code des douanes|384",
+        "code des douanes|116"
+      ],
+      "expected": [
+        "code des douanes|113"
+      ]
+    },
+    {
+      "id": "marche-delai-offres",
+      "domaine": "marche-public",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
+      "got": [
+        "code du marché public|88",
+        "code du marché public|103",
+        "code du marché public|129",
+        "code du marché public|81",
+        "code du marché public|128",
+        "code du marché public|61"
+      ],
+      "expected": [
+        "code du marché public|88"
+      ]
+    },
+    {
+      "id": "sante-vaccins-gratuits",
+      "domaine": "sante",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
+      "got": [
+        "code de la santé publique|518",
+        "code de la santé publique|525",
+        "code de la santé publique|516",
+        "code de la santé publique|706",
+        "code de la santé publique|526",
+        "code de la santé publique|521"
+      ],
+      "expected": [
+        "code de la santé publique|518"
+      ]
+    },
+    {
+      "id": "comm-droit-reponse",
+      "domaine": "communication",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
+      "blocked": false,
+      "gate_reason": "covered",
+      "recalls": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "recalls_bare": {
+        "5": 1.0,
+        "10": 1.0
+      },
+      "mrr": 1.0,
+      "ndcg10": 1.0,
+      "top1": true,
+      "got": [
+        "code de la communication|27",
+        "code de la communication|26",
+        "code de la communication|47",
+        "code de la communication|33",
+        "code de la communication|15",
+        "code de la communication|13"
+      ],
+      "expected": [
+        "code de la communication|26",
+        "code de la communication|27"
+      ]
+    },
+    {
+      "id": "comm-majorite-numerique",
+      "domaine": "communication",
+      "difficulty": "easy",
+      "type": "in_domain",
+      "known_gap": false,
+      "annotation_note": null,
       "blocked": false,
       "gate_reason": "covered",
       "recalls": {
@@ -877,87 +1350,20 @@
       "ndcg10": 0.6131471927654584,
       "top1": true,
       "got": [
-        "code de la santé publique|516",
-        "code de la santé publique|20",
-        "code de la santé publique|613",
-        "code de la santé publique|517",
-        "code de la santé publique|17",
-        "code de la santé publique|525"
+        "code de la communication|17",
+        "code de la communication|22",
+        "code de la communication|18",
+        "code de la communication|14",
+        "code de la communication|19",
+        "code de la communication|53"
       ],
       "expected": [
-        "code de la santé publique|516",
-        "code de la santé publique|521"
+        "code de la communication|16",
+        "code de la communication|17"
       ]
     },
     {
-      "id": "sante-secret-medical",
-      "domaine": "sante",
-      "difficulty": "medium",
-      "type": "in_domain",
-      "known_gap": false,
-      "annotation_note": null,
-      "blocked": false,
-      "gate_reason": "covered",
-      "recalls": {
-        "5": 0.3333333333333333,
-        "10": 0.3333333333333333
-      },
-      "recalls_bare": {
-        "5": 0.3333333333333333,
-        "10": 0.3333333333333333
-      },
-      "mrr": 0.25,
-      "ndcg10": 0.20210734650054757,
-      "top1": false,
-      "got": [
-        "code de la santé publique|3",
-        "code de la santé publique|436",
-        "code de la santé publique|281",
-        "code de la santé publique|26",
-        "code de la santé publique|304",
-        "code de la santé publique|338"
-      ],
-      "expected": [
-        "code de la santé publique|26",
-        "code de la santé publique|27",
-        "code de la santé publique|42"
-      ]
-    },
-    {
-      "id": "sante-don-organes",
-      "domaine": "sante",
-      "difficulty": "medium",
-      "type": "in_domain",
-      "known_gap": false,
-      "annotation_note": "corrige : art.164/167 prelevement d'organes en vue d'un don",
-      "blocked": false,
-      "gate_reason": "covered",
-      "recalls": {
-        "5": 1.0,
-        "10": 1.0
-      },
-      "recalls_bare": {
-        "5": 1.0,
-        "10": 1.0
-      },
-      "mrr": 0.3333333333333333,
-      "ndcg10": 0.5437713091520254,
-      "top1": false,
-      "got": [
-        "code de la santé publique|191",
-        "code de la santé publique|195",
-        "code de la santé publique|167",
-        "code de la santé publique|637",
-        "code de la santé publique|164",
-        "code de la santé publique|436"
-      ],
-      "expected": [
-        "code de la santé publique|164",
-        "code de la santé publique|167"
-      ]
-    },
-    {
-      "id": "comm-reseaux-sociaux",
+      "id": "comm-usurpation-identite",
       "domaine": "communication",
       "difficulty": "easy",
       "type": "in_domain",
@@ -974,116 +1380,18 @@
         "10": 1.0
       },
       "mrr": 1.0,
-      "ndcg10": 0.9060254355346823,
+      "ndcg10": 1.0,
       "top1": true,
       "got": [
-        "code de la communication|1",
-        "code de la communication|4",
-        "code de la communication|2",
-        "code de la communication|3",
-        "code de la communication|37",
-        "code de la communication|17"
+        "code de la communication|52",
+        "code de la communication|51",
+        "code de la communication|47",
+        "code de la communication|45",
+        "code de la communication|33",
+        "code de la communication|48"
       ],
       "expected": [
-        "code de la communication|1",
-        "code de la communication|2",
-        "code de la communication|3"
-      ]
-    },
-    {
-      "id": "comm-presse-ligne",
-      "domaine": "communication",
-      "difficulty": "medium",
-      "type": "in_domain",
-      "known_gap": true,
-      "annotation_note": "corpus : le PDF indexe ne couvre pas la presse en ligne (s'arrete a l'art.55)",
-      "blocked": false,
-      "gate_reason": "covered",
-      "recalls": {
-        "5": 0.0,
-        "10": 0.0
-      },
-      "recalls_bare": {
-        "5": 0.0,
-        "10": 0.0
-      },
-      "mrr": 0.0,
-      "ndcg10": 0.0,
-      "top1": false,
-      "got": [
-        "code de la communication|2",
-        "code de la communication|27",
-        "code de la communication|25",
-        "code de la communication|2bis",
-        "code de la communication|22"
-      ],
-      "expected": [
-        "code de la communication|10",
-        "code de la communication|11",
-        "code de la communication|12"
-      ]
-    },
-    {
-      "id": "comm-droit-rectification",
-      "domaine": "communication",
-      "difficulty": "medium",
-      "type": "in_domain",
-      "known_gap": true,
-      "annotation_note": "corpus : articles 60-62 absents du PDF indexe (s'arrete a l'art.55)",
-      "blocked": false,
-      "gate_reason": "covered",
-      "recalls": {
-        "5": 0.0,
-        "10": 0.0
-      },
-      "recalls_bare": {
-        "5": 0.0,
-        "10": 0.0
-      },
-      "mrr": 0.0,
-      "ndcg10": 0.0,
-      "top1": false,
-      "got": [
-        "code de la communication|27",
-        "code de la communication|2bis",
-        "code de la communication|2",
-        "code de la communication|15"
-      ],
-      "expected": [
-        "code de la communication|60",
-        "code de la communication|61",
-        "code de la communication|62"
-      ]
-    },
-    {
-      "id": "comm-publicite-commerciale",
-      "domaine": "communication",
-      "difficulty": "medium",
-      "type": "in_domain",
-      "known_gap": true,
-      "annotation_note": "corpus : articles 80-81 absents du PDF indexe (s'arrete a l'art.55)",
-      "blocked": false,
-      "gate_reason": "covered",
-      "recalls": {
-        "5": 0.0,
-        "10": 0.0
-      },
-      "recalls_bare": {
-        "5": 0.0,
-        "10": 0.0
-      },
-      "mrr": 0.0,
-      "ndcg10": 0.0,
-      "top1": false,
-      "got": [
-        "code de la communication|2",
-        "code de la communication|2bis",
-        "code de la communication|3",
-        "code de la communication|32"
-      ],
-      "expected": [
-        "code de la communication|80",
-        "code de la communication|81"
+        "code de la communication|52"
       ]
     },
     {
@@ -1244,11 +1552,11 @@
       "empty": false,
       "n_returned": 6,
       "got": [
+        "code général des impôts|550",
         "code général des impôts|29",
         "code de la communication|10",
-        "code général des impôts|550",
-        "code des hydrocarbures|174",
-        "code des hydrocarbures|176"
+        "code des hydrocarbures|176",
+        "code des hydrocarbures|9"
       ],
       "expected_reason": [
         "no_term_recognized"
